@@ -28,7 +28,7 @@ export async function getSupabaseServerClient(): Promise<SupabaseClient | null> 
             }
           } catch {
             // Called from a Server Component where cookies are read-only.
-            // Session refresh is handled in middleware / route handlers.
+            // Session refresh is handled in src/proxy.ts / route handlers.
           }
         },
       },

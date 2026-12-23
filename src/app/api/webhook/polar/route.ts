@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { maybeSendPurchaseReceipt } from "@/lib/server/email";
 import { handlePolarEvent, type PolarEventEnvelope } from "@/lib/server/polar-grants";
 import { createSupabasePolarStore } from "@/lib/server/polar-store";
 import { verifyPolarWebhook } from "@/lib/server/polar";
@@ -98,6 +99,17 @@ export async function POST(request: Request) {
       event,
       store: createSupabasePolarStore(admin),
     });
+
+    // Receipt email goes out after an order.paid grant. Email problems must
+    // never fail the webhook (Polar would retry the whole event).
+    try {
+      await maybeSendPurchaseReceipt({ event, result });
+    } catch (emailError) {
+      console.warn(
+        `[polar] receipt email failed for ${eventId}:`,
+        emailError instanceof Error ? emailError.message : "unknown error",
+      );
+    }
 
     return NextResponse.json({
       received: true,

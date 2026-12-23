@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ByokCard } from "@/components/byok-card";
 import { ChatPanel } from "@/components/dashboard-chat";
+import { McpCard } from "@/components/mcp-card";
 import { SiteHeader } from "@/components/site-header";
 import { formatCredits, formatNumber, percentOf } from "@/lib/format";
 import type { CreditLedgerRow } from "@/lib/server/credits";
-import { maskKey } from "@/lib/server/byok";
+import { monthlyCreditCap, monthlyPeriodStart } from "@/lib/server/credits";
 import { summarizeLedger, toLedgerView, type LedgerViewEntry } from "@/lib/server/ledger-view";
 import { getSupabaseServerClient } from "@/lib/server/supabase";
 
@@ -44,9 +46,30 @@ const SAMPLE_LEDGER: LedgerViewEntry[] = [
   },
 ];
 
-const MCP_SERVERS = [
-  { name: "docs-search", transport: "HTTP / SSE", status: "Sample · P4" },
-  { name: "credits-ledger", transport: "Snapshot", status: "Planned" },
+type SavedByokKey = { provider: "openai" | "anthropic"; last4: string; created_at: string | null };
+
+type McpServerRow = {
+  id: string;
+  name: string;
+  url: string;
+  transport: "http" | "sse";
+  enabled: boolean;
+  created_at: string | null;
+};
+
+const SAMPLE_BYOK_KEYS: SavedByokKey[] = [
+  { provider: "openai", last4: "4f2a", created_at: "2026-12-01T09:00:00.000Z" },
+];
+
+const SAMPLE_MCP_SERVERS: McpServerRow[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    name: "docs-search",
+    url: "https://mcp.example.com/mcp",
+    transport: "http",
+    enabled: true,
+    created_at: null,
+  },
 ];
 
 export default async function DashboardPage() {
@@ -57,8 +80,11 @@ export default async function DashboardPage() {
   let credits = { remaining: SAMPLE_CREDITS.remaining, total: SAMPLE_CREDITS.total };
   let ledger: LedgerViewEntry[] = SAMPLE_LEDGER;
   let ledgerLabel = "Last 3 entries · sample data";
-  let byokLast4: string | null = null;
+  let savedKeys: SavedByokKey[] = preview ? SAMPLE_BYOK_KEYS : [];
+  let mcpServers: McpServerRow[] = preview ? SAMPLE_MCP_SERVERS : [];
   let realLedgerCount = 0;
+  let monthlySpent = 0;
+  let monthlyCap = 0;
 
   if (supabase) {
     const {
@@ -72,6 +98,7 @@ export default async function DashboardPage() {
     email = user.email ?? null;
     preview = false;
     ledgerLabel = "Last 10 entries · live ledger";
+    monthlyCap = monthlyCreditCap();
 
     try {
       // RLS scopes both queries to the signed-in user (auth.uid() = user_id).
@@ -88,17 +115,45 @@ export default async function DashboardPage() {
       credits = { remaining: summary.remaining, total: summary.total };
       ledger = toLedgerView(rows);
 
-      const { data: keyRow } = await supabase
+      // BYOK keys: provider + masked last4 only (never ciphertext).
+      const { data: keyRows } = await supabase
         .from("api_keys")
-        .select("last4")
+        .select("provider, last4, created_at")
         .eq("user_id", user.id)
-        .eq("provider", "openai")
-        .maybeSingle();
-      byokLast4 = (keyRow as { last4?: string } | null)?.last4 ?? null;
+        .order("created_at", { ascending: false });
+      savedKeys = ((keyRows as SavedByokKey[] | null) ?? []).filter(
+        (row) => row.provider === "openai" || row.provider === "anthropic",
+      );
+
+      // MCP servers for the card.
+      const { data: serverRows } = await supabase
+        .from("mcp_servers")
+        .select("id, name, url, transport, enabled, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+      mcpServers = ((serverRows as McpServerRow[] | null) ?? []).map((row) => ({
+        ...row,
+        transport: row.transport === "sse" ? "sse" : "http",
+      }));
+
+      if (monthlyCap > 0) {
+        const { data: spendRows } = await supabase
+          .from("credit_ledger")
+          .select("amount")
+          .eq("user_id", user.id)
+          .lt("amount", 0)
+          .gte("created_at", monthlyPeriodStart().toISOString());
+        monthlySpent = ((spendRows as { amount: number }[] | null) ?? []).reduce(
+          (sum, row) => sum + Math.abs(row.amount),
+          0,
+        );
+      }
     } catch {
       // Tables not migrated yet: show an empty ledger instead of crashing.
       credits = { remaining: 0, total: 0 };
       ledger = [];
+      savedKeys = [];
+      mcpServers = [];
     }
   }
 
@@ -197,7 +252,11 @@ export default async function DashboardPage() {
                 <div className="mt-2 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-paper-muted">
                   <span>{usedPercent}% used</span>
                   <span>
-                    {preview ? `Resets ${SAMPLE_CREDITS.resetsOn}` : "Credit ledger · no expiry"}
+                    {preview
+                      ? `Resets ${SAMPLE_CREDITS.resetsOn}`
+                      : monthlyCap > 0
+                        ? `${formatNumber(monthlySpent)} / ${formatNumber(monthlyCap)} monthly cap`
+                        : "Credit ledger · no expiry"}
                   </span>
                 </div>
                 <p className="sr-only">
@@ -206,58 +265,10 @@ export default async function DashboardPage() {
               </section>
 
               {/* BYOK vault */}
-              <section className="panel p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="eyebrow">BYOK keys</p>
-                  <span className="border border-ink-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-paper-muted">
-                    {byokLast4 ? "Key saved" : "No key saved"}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-paper-dim">
-                  Bring your own OpenAI key. Encrypted at rest with
-                  AES-256-GCM (ciphertext + iv + auth tag only), decrypted per
-                  request, never logged or returned.
-                </p>
-                <div className="mt-4 flex items-center justify-between border border-ink-line bg-ink px-3 py-2.5 font-mono text-[11px] text-paper-muted">
-                  <span>{byokLast4 ? maskKey(byokLast4) : "sk-••••••••••••••••"}</span>
-                  <span>{byokLast4 ? "OpenAI · active" : "Platform key"}</span>
-                </div>
-                <p className="mt-4 text-xs leading-relaxed text-paper-muted">
-                  Key CRUD UI and save route land in P4. Encrypt/decrypt helpers
-                  (<code className="font-mono">src/lib/server/byok.ts</code>) and
-                  the <code className="font-mono">api_keys</code> table with RLS
-                  are live.
-                </p>
-              </section>
+              <ByokCard initialKeys={savedKeys} preview={preview} />
 
               {/* MCP tools */}
-              <section className="panel p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="eyebrow">MCP tools</p>
-                  <span className="border border-ink-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-paper-muted">
-                    Sample · P4
-                  </span>
-                </div>
-                <ul className="mt-4 space-y-2">
-                  {MCP_SERVERS.map((server) => (
-                    <li
-                      key={server.name}
-                      className="flex items-center justify-between gap-3 border border-ink-line bg-ink px-3 py-2.5"
-                    >
-                      <span className="font-mono text-[11px] text-paper">
-                        {server.name}
-                      </span>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-paper-muted">
-                        {server.transport} · {server.status}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-4 text-xs leading-relaxed text-paper-muted">
-                  Attach HTTP/SSE MCP servers to chat and watch tool calls
-                  stream end to end.
-                </p>
-              </section>
+              <McpCard initialServers={mcpServers} preview={preview} />
             </div>
           </div>
 

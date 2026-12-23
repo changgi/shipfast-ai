@@ -11,7 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.127",
     "@ai-sdk/openai": "^4.0.143",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "ai": "^7.1.18",

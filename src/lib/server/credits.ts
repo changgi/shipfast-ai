@@ -50,6 +50,8 @@ export type CreditStore = {
   /** Current balance = sum(credit_ledger.amount) for the user. */
   getBalance(userId: string): Promise<number>;
   listLedger(userId: string, limit?: number): Promise<CreditLedgerRow[]>;
+  /** Credits spent (sum of negative entries, as a positive number) since `since`. */
+  getSpentSince(userId: string, since: Date): Promise<number>;
   /** Idempotent on (userId, ref). Returns "duplicate" when the ref exists. */
   addCredits(
     userId: string,
@@ -87,6 +89,17 @@ export function createMemoryCreditStore(
     async getBalance(userId) {
       return balanceOf(userId);
     },
+    async getSpentSince(userId, since) {
+      const cutoff = since.getTime();
+      return entries
+        .filter(
+          (row) =>
+            row.user_id === userId &&
+            row.amount < 0 &&
+            (row.created_at ? new Date(row.created_at).getTime() >= cutoff : true),
+        )
+        .reduce((sum, row) => sum + Math.abs(row.amount), 0);
+    },
     async listLedger(userId, limit = 20) {
       return entries
         .filter((row) => row.user_id === userId)
@@ -119,9 +132,9 @@ const UNIQUE_VIOLATION = "23505";
  * Supabase-backed ledger (pass the service-role client: credit_ledger is
  * select-only for users under RLS). Balance is always sum(amount).
  *
- * Note: spendCredits does a read-then-insert. Two concurrent chats can both
- * pass the balance check; the P3 hardening step moves the check inside a
- * Postgres function / row lock.
+ * spendCredits calls the atomic `spend_credits` Postgres function
+ * (supabase/migrations/0002_credits_rpc.sql). When that migration has not been
+ * applied yet it falls back to a non-atomic read-then-insert with a warning.
  */
 export function createSupabaseCreditStore(supabase: SupabaseClient): CreditStore {
   return {
@@ -133,6 +146,20 @@ export function createSupabaseCreditStore(supabase: SupabaseClient): CreditStore
       if (error) throw new Error(`credit_ledger select failed: ${error.code ?? "unknown"}`);
       return ((data as { amount: number }[] | null) ?? []).reduce(
         (sum, row) => sum + row.amount,
+        0,
+      );
+    },
+
+    async getSpentSince(userId, since) {
+      const { data, error } = await supabase
+        .from("credit_ledger")
+        .select("amount, created_at")
+        .eq("user_id", userId)
+        .lt("amount", 0)
+        .gte("created_at", since.toISOString());
+      if (error) throw new Error(`credit_ledger select failed: ${error.code ?? "unknown"}`);
+      return ((data as { amount: number }[] | null) ?? []).reduce(
+        (sum, row) => sum + Math.abs(row.amount),
         0,
       );
     },
@@ -166,17 +193,122 @@ export function createSupabaseCreditStore(supabase: SupabaseClient): CreditStore
 
     async spendCredits(userId, amount, reason, ref) {
       assertPositiveInteger(amount, "amount");
+
+      // Preferred path: atomic Postgres function (migration 0002_credits_rpc.sql).
+      // It locks per user, re-checks the balance and inserts the debit in one
+      // transaction, idempotent on (user_id, ref).
+      const { data, error } = await supabase.rpc("spend_credits", {
+        p_user_id: userId,
+        p_amount: amount,
+        p_reason: reason,
+        p_ref: ref ?? null,
+      });
+
+      if (!error) return data === true;
+      if (!isMissingFunction(error)) {
+        throw new Error(`spend_credits rpc failed: ${error.code ?? "unknown"}`);
+      }
+
+      // Migration not applied yet: fall back to read-then-insert so an
+      // un-migrated database keeps working (still non-atomic).
+      console.warn(
+        "[credits] spend_credits RPC is missing — apply supabase/migrations/0002_credits_rpc.sql; using non-atomic fallback.",
+      );
       const balance = await this.getBalance(userId);
       if (balance < amount) return false;
-      const { error } = await supabase.from("credit_ledger").insert({
+      const { error: insertError } = await supabase.from("credit_ledger").insert({
         user_id: userId,
         amount: -amount,
         reason,
         ref: ref ?? null,
       });
-      if (error?.code === UNIQUE_VIOLATION) return true; // charge already booked
-      if (error) throw new Error(`credit_ledger insert failed: ${error.code ?? "unknown"}`);
+      if (insertError?.code === UNIQUE_VIOLATION) return true; // charge already booked
+      if (insertError) {
+        throw new Error(`credit_ledger insert failed: ${insertError.code ?? "unknown"}`);
+      }
       return true;
     },
   };
+}
+
+function isMissingFunction(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === "PGRST202" ||
+    error.code === "42883" ||
+    /could not find the function/i.test(error.message ?? "")
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Monthly cap                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * MONTHLY_CREDIT_CAP — maximum credits one user may spend per UTC calendar
+ * month. 0 / unset means unlimited.
+ */
+export function monthlyCreditCap(env: Record<string, string | undefined> = process.env): number {
+  const parsed = Number.parseInt(env.MONTHLY_CREDIT_CAP ?? "", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+/** Start of the UTC month that contains `now` (cap window). */
+export function monthlyPeriodStart(now: Date = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+/** Start of the next UTC month (monthly_reset runs on this date). */
+export function nextMonthlyReset(now: Date = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+}
+
+export type CreditGate =
+  | { ok: true; balance: number; monthlyCap: number; monthlySpent: number; monthlyRemaining: number | null }
+  | {
+      ok: false;
+      code: "insufficient_credits" | "monthly_cap_reached";
+      message: string;
+      balance: number;
+      monthlyCap: number;
+      monthlySpent: number;
+      monthlyRemaining: number;
+    };
+
+/**
+ * Decide whether a chat may start. The 402 payload always carries the remaining
+ * balance so the client can show it next to the "You are out of credits" copy.
+ */
+export function evaluateCreditGate(input: {
+  balance: number;
+  monthlySpent: number;
+  monthlyCap: number;
+}): CreditGate {
+  const { balance, monthlySpent, monthlyCap } = input;
+  const monthlyRemaining = monthlyCap > 0 ? Math.max(0, monthlyCap - monthlySpent) : null;
+
+  if (balance < 1) {
+    return {
+      ok: false,
+      code: "insufficient_credits",
+      message: "You are out of credits.",
+      balance,
+      monthlyCap,
+      monthlySpent,
+      monthlyRemaining: monthlyRemaining ?? 0,
+    };
+  }
+
+  if (monthlyCap > 0 && monthlySpent >= monthlyCap) {
+    return {
+      ok: false,
+      code: "monthly_cap_reached",
+      message: `You have reached this month's credit cap (${monthlyCap}).`,
+      balance,
+      monthlyCap,
+      monthlySpent,
+      monthlyRemaining: 0,
+    };
+  }
+
+  return { ok: true, balance, monthlyCap, monthlySpent, monthlyRemaining };
 }

@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { sendWelcomeEmailOnce } from "@/lib/server/email";
 import { getSupabaseServerClient } from "@/lib/server/supabase";
 
 /**
@@ -41,6 +42,31 @@ export async function GET(request: Request) {
     }
   } catch {
     return NextResponse.redirect(new URL("/login?error=callback_failed", url.origin));
+  }
+
+  // First successful sign-in → send the welcome email once (Resend).
+  // Never block or fail the redirect because of email.
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user?.email) {
+      const metadata = (user.user_metadata ?? {}) as {
+        full_name?: string;
+        name?: string;
+      };
+      await sendWelcomeEmailOnce({
+        supabase,
+        userId: user.id,
+        to: user.email,
+        name: metadata.full_name ?? metadata.name ?? null,
+      });
+    }
+  } catch (error) {
+    console.warn(
+      "[auth/callback] welcome email failed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
   }
 
   return NextResponse.redirect(new URL(next, url.origin));

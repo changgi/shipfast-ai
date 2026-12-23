@@ -55,7 +55,7 @@ export default async function LoginPage({
             <p className="mt-5 max-w-md text-base leading-relaxed text-paper-dim">
               Sessions are cookie-based and handled by Supabase Auth. Google
               OAuth and magic links both land on <code className="font-mono text-sm text-paper">/dashboard</code>,
-              and the middleware refreshes the cookie on every visit.
+              and the proxy (`src/proxy.ts`) refreshes the cookie on every visit.
             </p>
             <p className="mt-8 max-w-md text-xs leading-relaxed text-paper-muted">
               Just looking around?{" "}

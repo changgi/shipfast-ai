@@ -2,14 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Session refresh + route protection for /dashboard and /api/chat.
+ * Next.js 16 proxy (formerly middleware.ts) — session refresh + route
+ * protection for /dashboard and the signed-in APIs (/api/chat, /api/keys,
+ * /api/mcp).
  *
- * When Supabase env is missing (local preview / CI build) the middleware is a
+ * When Supabase env is missing (local preview / CI build) the proxy is a
  * pass-through so the preview dashboard keeps rendering with sample data.
  * When env is present: anonymous page requests redirect to /login?next=…,
  * anonymous API calls get a typed 401 JSON.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -68,5 +70,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/api/chat"],
+  matcher: ["/dashboard/:path*", "/api/chat", "/api/keys", "/api/mcp"],
 };
