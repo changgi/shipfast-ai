@@ -43,24 +43,25 @@ Notes:
 
 ## "How finished is it?"
 
-The repository is at **v0.3 (P3) plus the P4 documentation pass (2026-12-23)**. What that means in practice:
+The repository is at **v0.6 (P6, 2026-12-24) and live at https://shipfast-ai-nine.vercel.app**. What that means in practice:
 
+- **Verified live on the deployed demo (2026-12-24):** Supabase migrations `0001`–`0003`
+  applied with RLS, trigger and RPCs checked; magic-link and Google OAuth sign-in →
+  `/dashboard`; the first-sign-in welcome email delivered through Resend; `POST /api/checkout`
+  → Polar checkout URL (no payment was made) and a registered Polar webhook (unsigned POST →
+  401); BYOK save/mask/delete and decrypt; one streamed `/api/chat` reply with credit
+  deduction.
 - **Working in code and covered by tests** (run locally; none of them need a network):
-  landing, pricing, blog, docs, SEO files, health check, Supabase schema/RLS migrations
-  `0001`–`0003`, auth flow (`/login`, `/auth/callback`, proxy protection), Polar webhook
-  verification and idempotent credit grants, credit ledger with the atomic `spend_credits`
-  RPC and monthly cap, `/api/chat` streaming with BYOK OpenAI/Anthropic resolution,
-  `/api/keys` BYOK vault, `/api/mcp` CRUD + SSRF guard + MCP client, Resend welcome and
-  receipt emails.
-- **Key-ready stub:** `POST /api/checkout` validates input and calls the real Polar API as
-  soon as `POLAR_ACCESS_TOKEN` and the product id are set; without them it answers `503`
-  naming the missing variable.
-- **Not yet exercised against live services in this repository:** the migrations have not
-  been applied to a live Supabase project, the Polar sandbox webhook has not been run, no
-  real external MCP server has been connected end to end, and no email has actually been
-  delivered. The code paths are unit-tested with mocks; you will be the first to run them
-  with real keys. The status table in the [README](../README.md#module-status-v05-p5--2026-12-24)
-  marks each row.
+  landing, pricing, blog, docs, SEO files, health check, auth flow (`/login`,
+  `/auth/callback`, proxy protection), Polar webhook verification and idempotent credit
+  grants, credit ledger with the atomic `spend_credits` RPC and monthly cap, `/api/chat`
+  streaming with BYOK OpenAI/Anthropic resolution, `/api/keys` BYOK vault, `/api/mcp` CRUD
+  + SSRF guard + MCP client, Resend welcome and receipt emails.
+- **Not yet exercised against live services:** the first real paid order (webhook credit
+  grant + purchase receipt email), a real external MCP server end to end, Anthropic BYOK
+  with a real key, and delivery to addresses other than the Resend account owner (no
+  sending domain is verified yet). The status table in the
+  [README](../README.md#module-status-v06-p6--2026-12-24) marks each row.
 
 ## Do I need my own API keys?
 

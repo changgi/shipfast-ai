@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 — 2026-12-24 (P6: BYOK, Resend, Google OAuth and OpenAI keys wired and verified live)
+
+### Keys created and wired (values stay in the vault; none in git)
+- **`BYOK_ENCRYPTION_KEY`** — generated with `openssl rand -base64 32` straight into the vault and added to Vercel (sensitive, production + preview + development).
+- **Resend** — API key `shipfast-ai` (Sending access) on the existing `warpies@gmail.com` account → `RESEND_API_KEY` (sensitive); `EMAIL_FROM=ShipFast AI <onboarding@resend.dev>` (encrypted). No paid Resend plan and no domain verification yet.
+- **Google OAuth** — GCP project `ai100-512712` (consent screen already External / in production): new OAuth 2.0 client **ShipFast AI** (Web application, JavaScript origin `https://shipfast-ai-nine.vercel.app`, redirect URI `https://oxmahiukcsptjjrufuaz.supabase.co/auth/v1/callback`). Client secret stored in the vault; Supabase **Authentication → Providers → Google** enabled with the client ID and secret.
+- **OpenAI** — API key `shipfast-ai` (no expiry) created in org **changgi** (credit balance US$20 before the test; no purchase and no card change) → `OPENAI_API_KEY` (sensitive). The `Personal` org had US$0.00, so the key lives in `changgi`.
+- Production redeployed by push (`ea18b5b`, `c1bd1c3`, both Ready); the temporary Vercel API token used to write the env vars was revoked after use and removed from the vault.
+
+### Verified live (https://shipfast-ai-nine.vercel.app)
+- **Google sign-in:** `/login` → Continue with Google → Google consent → `/auth/callback` → `/dashboard` "Welcome back, warpies@gmail.com"; `auth.identities` shows `email,google` — the Google identity linked to the existing magic-link user.
+- **Welcome email (Resend):** delivered to `warpies@gmail.com` from `ShipFast AI <onboarding@resend.dev>` (subject "Welcome to ShipFast AI"); `profiles.welcomed_at` stamped `2026-12-23 22:38:59Z`.
+- **BYOK vault:** saved a test key in the dashboard → `••••••••abcd`; the `api_keys` row held ciphertext/iv/tag + `last4` only; AES-256-GCM decrypt with `BYOK_ENCRYPTION_KEY` reproduced the key; delete removed the row (previously 503 `byok_not_configured`).
+- **Streaming chat + credits:** one message ("Say hello in one short sentence.") → streamed `gpt-4o-mini` reply; assistant message 148 tokens / 1 credit; ledger `−1` through `spend_credits`. A 10-credit smoke-test grant (`p6-smoke-20261224`, not a purchase) funded the test — the demo account keeps 9 credits and that one test chat.
+
+### Changed
+- `README.md`, `README.ko.md`, `SPEC.md`, `CHANGELOG.md`: module table and roadmap moved to v0.6 (P6); "needs keys" labels replaced with the live status.
+
+### Still open
+- First real paid order (Polar webhook grant + purchase receipt email await it); `monthly_reset()` pg_cron schedule.
+- Resend sending domain not verified — `onboarding@resend.dev` only delivers to the account owner; other recipients need a verified domain.
+- Anthropic BYOK, a real MCP server end-to-end, promo publishing and the streaming chat history UI are still pending.
+
 ## 0.5.0 — 2026-12-24 (P5: Supabase Auth·DB and Polar checkout live on Vercel)
 
 ### Live infrastructure

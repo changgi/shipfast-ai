@@ -27,7 +27,7 @@ says so in plain words.
 ## How these docs relate to the code
 
 - Environment variable names match [`.env.example`](../.env.example).
-- The module table with **Working** / **Stub** status is in the [README](../README.md#module-status-v05-p5--2026-12-24).
+- The module table with **Working** / **Stub** status is in the [README](../README.md#module-status-v06-p6--2026-12-24).
 - Pricing and plan features are defined in [`src/lib/plans.ts`](../src/lib/plans.ts);
   credit grants in [`src/lib/server/polar-grants.ts`](../src/lib/server/polar-grants.ts).
 - Database behaviour is in [`supabase/migrations/`](../supabase/migrations).
