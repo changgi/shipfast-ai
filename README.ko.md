@@ -25,19 +25,19 @@
 | 랜딩 `/` | **동작** | 다크 에디토리얼 랜딩, 스크롤 구동 CSS 3D 히어로(3단계), 기능·가격·FAQ·푸터, 모바일 내비 |
 | SEO·블로그 | **동작** | 메타데이터·Open Graph, `sitemap.ts`, `robots.ts`, 정적 블로그 글 1편(타입 블록 방식, MDX 아님) |
 | 문서 `/docs` | **동작** | `docs/`의 마크다운을 정적 페이지로 표시(영문 9편 + 한국어 6편) |
-| 로그인 `/login` | **동작 (Supabase 키 필요)** | Google OAuth + 매직 링크, `?next=` 복귀, `/auth/callback`, 첫 로그인 환영 메일 1회 |
-| 대시보드 `/dashboard` | **동작 (Supabase 키 필요)** | 세션 이메일, 크레딧 잔액·월 한도·원장 10행, BYOK 카드, MCP 카드. 키 없으면 샘플 데이터 미리보기 |
+| 로그인 `/login` | **라이브 (매직 링크)** | Google OAuth + 매직 링크, `?next=` 복귀, `/auth/callback`, 첫 로그인 환영 메일 1회. 2026-12-24 라이브에서 매직 링크 → `/dashboard` 세션·새로고침 유지 확인. Google OAuth 제공자는 아직 미설정 |
+| 대시보드 `/dashboard` | **라이브** | 세션 이메일, 크레딧 잔액·월 한도·원장 10행, BYOK 카드, MCP 카드. 키 없으면 샘플 데이터 미리보기 |
 | 크레딧·원장 | **동작 (마이그레이션 필요)** | 1,000토큰 = 1크레딧(최소 1), 원장 합계 = 잔액, 원자적 `spend_credits` RPC, `monthly_reset`, `MONTHLY_CREDIT_CAP` 월 한도 |
 | AI 채팅 `/api/chat` | **동작 (키 필요)** | Zod 검증, 세션·크레딧·월 한도 게이트(401/402), `streamText` 스트리밍, BYOK OpenAI → Anthropic → 플랫폼 키, MCP 도구 연결, 사용량 차감·대화 저장 |
 | BYOK 금고 | **동작 (키 필요)** | AES-256-GCM 암호화 저장, `GET/POST/DELETE /api/keys`(목록은 `provider`·`last4`·`created_at`만), 저장·회전·삭제 |
 | MCP | **동작 (키 필요)** | `GET/POST/DELETE /api/mcp`(사용자당 5대), SSRF 가드(사설 IP·localhost·DNS·리다이렉트 차단), Streamable HTTP/SSE 클라이언트, 도구 12개·호출 4회 상한 |
-| 결제 `/api/checkout` | **스텁 (키 대기)** | 요청 검증 + Polar 체크아웃 호출. `POLAR_ACCESS_TOKEN`·상품 id가 없으면 빠진 변수 이름과 함께 503 |
-| Polar 웹훅 | **동작 (키 필요)** | 서명 검증(5분 창), `order.paid` 등 이벤트 멱등 처리, EARLY 500 · STARTER 1,000 · PRO 2,500 크레딧 지급, 구매 영수증 메일 |
+| 결제 `/api/checkout` | **라이브** | 요청 검증 + Polar 체크아웃 호출. 2026-12-24 라이브 가격표 → Polar 체크아웃(EARLY $49, 실결제 모드) 이동 확인 — 결제는 하지 않음 |
+| Polar 웹훅 | **라이브 (첫 주문 대기)** | 서명 검증(5분 창), `order.paid` 등 이벤트 멱등 처리, EARLY 500 · STARTER 1,000 · PRO 2,500 크레딧 지급, 구매 영수증 메일. 엔드포인트를 Polar에 등록(7개 이벤트·API 2026-10), 서명 없는 POST는 401 `invalid_signature` |
 | 메일(Resend) | **동작 (키 필요)** | 첫 로그인 환영 메일, 구매 영수증. `RESEND_API_KEY`가 없으면 조용히 건너뜀 |
-| DB(마이그레이션) | **SQL 완비 · 실DB 적용 전** | `0001` 스키마·RLS·트리거, `0002` 크레딧 RPC, `0003` 환영 메일 표시 |
+| DB(마이그레이션) | **실DB 적용 완료** | `0001` 스키마·RLS·트리거, `0002` 크레딧 RPC, `0003` 환영 메일 표시 — 2026-12-24 Supabase `oxmahiukcsptjjrufuaz`(org `changgigo`, 서울 `ap-northeast-2`)에 0001→0002→0003 적용·검증 |
 | 품질 | **동작** | Vitest 단위 테스트, GitHub Actions CI(lint·typecheck·test·build), 링크 검사 스크립트 |
 
-자세한 모듈별 표는 영문 [`README.md`](./README.md#module-status-v04-p4--2026-12-23)에 있습니다.
+자세한 모듈별 표는 영문 [`README.md`](./README.md#module-status-v05-p5--2026-12-24)에 있습니다.
 
 ## 5분 셋업
 
@@ -110,13 +110,12 @@ npm run dev          # → http://localhost:3000
 영문 README의 모듈 표와 같은 기준입니다. 이 저장소에서 **아직 실제 서비스로 확인하지
 않은 것**:
 
-- 마이그레이션 `0001`~`0003`은 SQL 파서 테스트로만 검증했고 실제 Supabase 프로젝트에
-  적용해 본 적은 없습니다.
-- Polar 샌드박스 웹훅은 실제로 받아 본 적이 없습니다(서명 검증·지급 로직은 단위 테스트).
+- 마이그레이션 `0001`~`0003`은 2026-12-24 라이브 Supabase 프로젝트에 적용해 8테이블·RLS·트리거·RPC를 확인했습니다. `monthly_reset()`의 pg_cron 예약은 아직 없습니다.
+- Polar 샌드박스 웹훅은 실제로 받아 본 적이 없습니다(서명 검증·지급 로직은 단위 테스트). 웹훅 엔드포인트·시크릿은 등록했고, 서명 없는 요청은 401로 거부되는 것까지 확인했습니다.
 - 외부 MCP 서버와의 실제 연결(e2e)은 아직 없습니다(커넥터는 mock으로 검증).
-- Resend 실제 발송, Anthropic 실제 호출은 아직 확인하지 않았습니다.
-- `/api/checkout`은 키를 넣으면 실제 Polar API를 부르는 **키 대기 스텁**입니다.
-- Vercel 배포와 라이브 데모, Polar 상품 등록은 다음 단계입니다.
+- Resend 실제 발송, Anthropic 실제 호출은 아직 확인하지 않았습니다(`RESEND_API_KEY`·`BYOK_ENCRYPTION_KEY`·`OPENAI_API_KEY` 미설정).
+- `/api/checkout`은 라이브 Polar 체크아웃 URL까지 확인했지만 실제 결제는 하지 않았습니다.
+- Google OAuth 제공자는 Google Cloud OAuth 클라이언트가 없어 미설정입니다(매직 링크만 동작).
 
 ## 남은 일 (로드맵)
 
@@ -125,8 +124,8 @@ npm run dev          # → http://localhost:3000
 | P1 | 뼈대·랜딩·SEO·블로그·CI | 완료 |
 | P2 | Supabase 스키마·RLS·Polar 웹훅·BYOK 암호화·크레딧 원장 | 완료 |
 | P3 | BYOK API·MCP·`spend_credits` RPC·월 한도·Resend·`src/proxy.ts` | 완료 |
-| P4 | 문서(`docs/`·`README.ko.md`·`/docs` 라우트)·판매·홍보 문안 초안 | 이번 작업 |
-| P5 | 실제 Supabase에 마이그레이션 적용, Polar 샌드박스 웹훅 실측, Vercel 배포·데모, Polar 상품 등록, 홍보 게시, 스트리밍 대화 기록 UI | 예정 |
+| P4 | 문서(`docs/`·`README.ko.md`·`/docs` 라우트)·판매·홍보 문안 초안 | 완료 |
+| P5 | Supabase `oxmahiukcsptjjrufuaz` + 마이그레이션 적용, Vercel env, 라이브 매직 링크 로그인, Polar 웹훅·체크아웃 연결(https://shipfast-ai-nine.vercel.app) | 완료(2026-12-24) — 구글 OAuth·Resend·실결제·홍보 게시·대화 기록 UI는 남음 |
 
 ## 저장소 구조 (요약)
 

@@ -4,7 +4,7 @@ export const site = {
   tagline: "The AI-native SaaS boilerplate",
   description:
     "ShipFast AI is the AI-native SaaS boilerplate: Next.js 16 + Supabase + Polar + streaming AI chat, credits, BYOK key vault and MCP tools — so you start from a working product, not a blank page.",
-  url: process.env.NEXT_PUBLIC_APP_URL ?? "https://shipfast-ai.changgi.vercel.app",
+  url: process.env.NEXT_PUBLIC_APP_URL ?? "https://shipfast-ai-nine.vercel.app",
   github: "https://github.com/changgi/shipfast-ai",
   author: "changgi",
   locale: "en_US",

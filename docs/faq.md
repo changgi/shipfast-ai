@@ -59,7 +59,7 @@ The repository is at **v0.3 (P3) plus the P4 documentation pass (2026-12-23)**. 
   been applied to a live Supabase project, the Polar sandbox webhook has not been run, no
   real external MCP server has been connected end to end, and no email has actually been
   delivered. The code paths are unit-tested with mocks; you will be the first to run them
-  with real keys. The status table in the [README](../README.md#module-status-v04-p4--2026-12-23)
+  with real keys. The status table in the [README](../README.md#module-status-v05-p5--2026-12-24)
   marks each row.
 
 ## Do I need my own API keys?

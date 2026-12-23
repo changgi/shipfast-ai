@@ -22,16 +22,16 @@
 
 ## 4. 포함 모듈 (v1 범위)
 
-| 모듈 | 내용 | 상태(12-23 P3 기준) |
+| 모듈 | 내용 | 상태(12-24 P5 기준) |
 | --- | --- | --- |
 | 랜딩 | Hero(3D 스크롤 제품 쇼케이스 — Nike 3D 릴스 참고), Features, Pricing, FAQ, Footer. 다크 테마 | 동작(P1) |
 | SEO·블로그 | metadata, sitemap, robots, MDX 블로그 1편 | 동작(P1) · MDX 파이프라인 예정 |
-| 인증 | Supabase Auth — Google OAuth + Magic Link, `@supabase/ssr` 쿠키 세션, `src/proxy.ts`(Next 16 proxy)로 `/dashboard`·`/api/chat`·`/api/keys`·`/api/mcp` 보호, `/auth/callback` 첫 로그인 환영 메일 | **동작(P2·P3)** — Supabase 키 필요 |
-| 결제 | Polar.sh Checkout + Webhook(구독·일회 결제), Supabase에 구독 상태 저장 | **웹훅 동작(P2)** · 체크아웃은 키 대기 |
+| 인증 | Supabase Auth — Google OAuth + Magic Link, `@supabase/ssr` 쿠키 세션, `src/proxy.ts`(Next 16 proxy)로 `/dashboard`·`/api/chat`·`/api/keys`·`/api/mcp` 보호, `/auth/callback` 첫 로그인 환영 메일 | **라이브(P5)** — `oxmahiukcsptjjrufuaz`(서울), 매직 링크 로그인·세션 유지 확인, Google OAuth는 미설정 |
+| 결제 | Polar.sh Checkout + Webhook(구독·일회 결제), Supabase에 구독 상태 저장 | **라이브(P5)** — 체크아웃 URL 확인(실결제 없음), 웹훅 엔드포인트 등록(7이벤트), 첫 유료 주문 대기 |
 | 크레딧 | 토큰 사용량 → 크레딧 차감(1,000토큰=1크레딧·최소 1), `credit_ledger` 잔액=sum, `spend_credits` 원자적 RPC(advisory lock·service_role 전용), `monthly_reset` 월간 지급(1일, pg_cron 주석 안내), `MONTHLY_CREDIT_CAP` 월 한도, 402 응답에 남은 크레딧 포함 | **동작(P2·P3)** — migration 적용 필요 |
 | AI 채팅 | Vercel AI SDK 스트리밍 `/api/chat`, 대화 저장, 세션·크레딧·월 한도 게이트(401/402), BYOK OpenAI → Anthropic → 플랫폼 키 우선순위(`@ai-sdk/anthropic`), MCP 도구 연결(실패 시 도구 없이 계속) | **동작(P2·P3)** — 키 필요 |
 | BYOK | OpenAI·Anthropic 키를 AES-256-GCM 암호화 저장, `GET/POST/DELETE /api/keys`(목록은 provider·last4·created_at만), 대시보드 BYOK 카드(저장·회전·마스킹·삭제) | **동작(P3)** — Supabase 키·`BYOK_ENCRYPTION_KEY` 필요 |
-| DB·RLS | `0001_init.sql`(테이블·RLS·trigger) + `0002_credits_rpc.sql`(`spend_credits`·`monthly_reset`) + `0003_email_welcome.sql`(`profiles.welcomed_at`) | **SQL 완비(P2·P3)** · 실제 프로젝트 적용은 P4 |
+| DB·RLS | `0001_init.sql`(테이블·RLS·trigger) + `0002_credits_rpc.sql`(`spend_credits`·`monthly_reset`) + `0003_email_welcome.sql`(`profiles.welcomed_at`) | **실DB 적용(P5)** — 8테이블 RLS·정책 21·트리거·서비스롤 전용 RPC 확인 |
 | MCP | `src/lib/server/mcp.ts` — `GET/POST/DELETE /api/mcp`, SSRF 가드(공용 http(s)만·사설 IP/localhost/DNS 차단·리다이렉트 거부), `@modelcontextprotocol/sdk` Streamable HTTP/SSE 클라이언트, tools/list → AI SDK 도구(12도구·4호출 상한·`MCP_TIMEOUT_MS`), 대시보드 MCP 카드 | **동작(P3)** — 실제 MCP 서버로 e2e 확인 남음 |
 | 메일 | `src/lib/server/email.ts` — Resend REST로 환영 메일(`/auth/callback` 첫 로그인 1회, `profiles.welcomed_at`)·구매 영수증(`order.paid` 지급 후), 키 없으면 조용히 skip, `docs/email.md` | **동작(P3)** — `RESEND_API_KEY` 필요 |
 | 품질 | Vitest 203 테스트(15파일), GitHub Actions CI(lint·typecheck·test·build), `AGENTS.md` 규칙 파일, `npm run check:links`(README·docs 링크 검사) | 동작(P4) |
@@ -50,7 +50,7 @@
 
 ## 6. 데모·문서
 
-- 데모: `https://shipfast-ai.changgi.vercel.app` (Vercel, 무료 티어)
+- 데모: `https://shipfast-ai-nine.vercel.app` (Vercel, 무료 티어) — 2026-12-24 라이브(P5). 로그인: Supabase Auth 매직 링크 동작, Google OAuth 미설정
 - 판매 페이지: 데모 랜딩과 동일
 - 문서: README(5분 셋업) + `docs/` 9편(Getting started, Supabase, Polar, Credits, BYOK, MCP, Email, Deploy, FAQ) + `docs/ko/` 한국어 요약 6편 + `README.ko.md` + 웹 `/docs`·`/docs/ko` 정적 라우트 (P4 완료)
 - 캡처·매뉴얼·책: 창기님 관례대로 과정 캡처 → 매뉴얼 → 『쉽패스트』 책으로 남긴다.
@@ -61,7 +61,7 @@
 2. **P2 인증·DB·크레딧·BYOK** (12-23 **완료**): `0001_init.sql` 스키마(profiles, subscriptions, credit_ledger, chats, messages, api_keys, mcp_servers, polar_events) + RLS + 가입 trigger, Polar 웹훅 크레딧 지급(EARLY 500·STARTER 1,000·PRO 2,500, event_id 멱등), BYOK AES-256-GCM, `/api/chat` 크레딧 차감·대화 저장, middleware 보호, 대시보드 실데이터.
 3. **P3 BYOK·MCP·크레딧 RPC·메일·proxy** (12-23 **완료**): BYOK API(`/api/keys`)·대시보드 카드, Anthropic BYOK 채팅 지원, MCP CRUD·SSRF 가드·도구 연결(`/api/mcp`), `0002_credits_rpc.sql`(`spend_credits` 원자화·`monthly_reset`), `MONTHLY_CREDIT_CAP`, Resend 환영·영수증 메일(`0003_email_welcome.sql`, `docs/email.md`), `src/middleware.ts` → `src/proxy.ts`(Next 16).
 4. **P4 문서·문안** (12-23 **완료**): `docs/` 9편 + 한국어 요약 6편(`docs/ko/`) + `README.ko.md`, `/docs`·`/docs/ko` 정적 라우트(무의존성 마크다운 렌더러), 링크 검사(`npm run check:links`·테스트), 모바일 390px 3D 히어로 검증(Playwright), 판매·홍보 초안 5종(`../marketing/` — LAUNCH_COPY·linkedin_en·x_thread·cardnews·product_hunt, 게시 금지).
-5. **P5 판매 개시(남은 TODO)**: 실제 Supabase 프로젝트에 migration 적용, Polar 샌드박스 웹훅 실측, Vercel 배포·데모 페이지, Polar 상품 등록·스토어 판매, 홍보 문안 게시, 스트리밍 대화 기록 UI.
+5. **P5 라이브 연결** (12-24 **완료**): Supabase 프로젝트 `oxmahiukcsptjjrufuaz`(org `changgigo`, 서울 `ap-northeast-2`) 생성·`power_mylingo` Pause로 무료 슬롯 확보, migration 0001~0003 적용, Vercel env(`NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_SERVICE_ROLE_KEY`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`), Auth URL(사이트·콜백 2개), 매직 링크 로그인 라이브 검증, Polar 웹훅 등록·`/api/checkout` 실제 체크아웃 URL 확인(결제 없음). 남은 것: Google OAuth, Resend·BYOK·OpenAI 키, 첫 유료 주문 실측, 홍보 게시, 스트리밍 대화 기록 UI.
 
 ## 8. 제약·원칙
 

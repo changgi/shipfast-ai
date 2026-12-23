@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.5.0 — 2026-12-24 (P5: Supabase Auth·DB and Polar checkout live on Vercel)
+
+### Live infrastructure
+- **Supabase project `oxmahiukcsptjjrufuaz`** (`shipfast-ai`, org `changgigo` Free,
+  Northeast Asia (Seoul) `ap-northeast-2`). Migrations `0001_init.sql` →
+  `0002_credits_rpc.sql` → `0003_email_welcome.sql` applied in order through the
+  Management API. Verified: 8 tables in `public` all with RLS, 21 policies,
+  `on_auth_user_created` trigger on `auth.users`, `spend_credits` / `monthly_reset`
+  executable by `service_role` only, `profiles.welcomed_at` present.
+- **Supabase Auth URL configuration:** Site URL `https://shipfast-ai-nine.vercel.app`,
+  redirect URLs `https://shipfast-ai-nine.vercel.app/auth/callback` and
+  `http://localhost:3000/auth/callback`.
+- **Vercel (team `changgis-projects-22902153`, project `shipfast-ai`)** environment variables:
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key, All Environments),
+  and Production secrets `SUPABASE_SERVICE_ROLE_KEY` (secret key), `POLAR_ACCESS_TOKEN`
+  (Polar org token scoped to `checkouts:write`, 30-day expiry), `POLAR_WEBHOOK_SECRET`.
+  Production deployment `shipfast-ly2moih99-changgis-projects-22902153.vercel.app`
+  (commit `c9a862b`, 2026-12-24 06:46 KST, Ready) carries these variables.
+- **Polar (org `Korea Archive 43`):** webhook endpoint
+  `https://shipfast-ai-nine.vercel.app/api/webhook/polar` (id `a5fd08da-3af8-4169-b9bc-da4fe3d036ff`,
+  Raw format, API version 2026-10) subscribed to `order.paid`, `subscription.created`,
+  `subscription.active`, `subscription.updated`, `subscription.canceled`,
+  `subscription.revoked`, `subscription.past_due`.
+
+### Verified on the live site (https://shipfast-ai-nine.vercel.app)
+- `/login` no longer shows the "Auth stub" notice; the login form talks to Supabase Auth.
+- Magic link to `warpies@gmail.com` → `/auth/callback` → `/dashboard` shows
+  "Welcome back, warpies@gmail.com" with live 0-credit balance; session survives reload.
+  `auth.users` (1, confirmed) and the trigger-created `profiles` row were checked in the DB.
+- Anonymous `/dashboard` → 307 to `/login?next=%2Fdashboard`; anonymous `/api/keys` and
+  `/api/chat` → 401 `unauthenticated` (proxy is live).
+- `/pricing` → **Get EARLY — $49** → Polar checkout page `ShipFast AI — EARLY` $49 (live mode,
+  email prefilled from the session); `POST /api/checkout {"plan":"early"}` → 200 `{ url }`.
+  **No payment was made.**
+- `POST /api/webhook/polar` without a signature → 401 `invalid_signature` (secret is wired).
+
+### Changed
+- `README.md`, `README.ko.md`, `SPEC.md`, `docs/deploy.md`: demo URL corrected to
+  `https://shipfast-ai-nine.vercel.app`, module table moved to v0.5 (P5) with live status,
+  roadmap P5 marked done; `src/lib/site.ts` fallback URL updated.
+
+### Not configured yet
+- Google OAuth provider in Supabase (no Google Cloud OAuth client).
+- `RESEND_API_KEY`, `BYOK_ENCRYPTION_KEY`, `OPENAI_API_KEY` — welcome/receipt email, BYOK vault
+  and platform chat stay inactive until set.
+- No paid order has reached the webhook yet; pg_cron schedule for `monthly_reset()` not created.
+- Promo copy not published; streaming chat history UI still pending.
+
 ## 0.4.0 — 2026-12-23 (P4: docs site, Korean README, launch copy)
 
 ### Added
