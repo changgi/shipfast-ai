@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { ChatPanel } from "@/components/dashboard-chat";
 import { SiteHeader } from "@/components/site-header";
 import { formatCredits, formatNumber, percentOf } from "@/lib/format";
+import type { CreditLedgerRow } from "@/lib/server/credits";
+import { maskKey } from "@/lib/server/byok";
+import { summarizeLedger, toLedgerView, type LedgerViewEntry } from "@/lib/server/ledger-view";
 import { getSupabaseServerClient } from "@/lib/server/supabase";
 
 export const metadata: Metadata = {
@@ -20,12 +23,7 @@ const SAMPLE_CREDITS = {
   resetsOn: "January 1",
 };
 
-const SAMPLE_LEDGER: {
-  label: string;
-  detail: string;
-  delta: number;
-  when: string;
-}[] = [
+const SAMPLE_LEDGER: LedgerViewEntry[] = [
   {
     label: "Streaming chat",
     detail: "gpt-4o-mini · 1,840 tokens",
@@ -56,6 +54,11 @@ export default async function DashboardPage() {
 
   let email: string | null = null;
   let preview = true;
+  let credits = { remaining: SAMPLE_CREDITS.remaining, total: SAMPLE_CREDITS.total };
+  let ledger: LedgerViewEntry[] = SAMPLE_LEDGER;
+  let ledgerLabel = "Last 3 entries · sample data";
+  let byokLast4: string | null = null;
+  let realLedgerCount = 0;
 
   if (supabase) {
     const {
@@ -68,12 +71,41 @@ export default async function DashboardPage() {
 
     email = user.email ?? null;
     preview = false;
+    ledgerLabel = "Last 10 entries · live ledger";
+
+    try {
+      // RLS scopes both queries to the signed-in user (auth.uid() = user_id).
+      const { data: ledgerRows } = await supabase
+        .from("credit_ledger")
+        .select("amount, reason, ref, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      const rows = (ledgerRows as CreditLedgerRow[] | null) ?? [];
+      realLedgerCount = rows.length;
+      const summary = summarizeLedger(rows);
+      credits = { remaining: summary.remaining, total: summary.total };
+      ledger = toLedgerView(rows);
+
+      const { data: keyRow } = await supabase
+        .from("api_keys")
+        .select("last4")
+        .eq("user_id", user.id)
+        .eq("provider", "openai")
+        .maybeSingle();
+      byokLast4 = (keyRow as { last4?: string } | null)?.last4 ?? null;
+    } catch {
+      // Tables not migrated yet: show an empty ledger instead of crashing.
+      credits = { remaining: 0, total: 0 };
+      ledger = [];
+    }
   }
 
   const aiConfigured = Boolean(process.env.OPENAI_API_KEY);
   const usedPercent = percentOf(
-    SAMPLE_CREDITS.total - SAMPLE_CREDITS.remaining,
-    SAMPLE_CREDITS.total,
+    credits.total - credits.remaining,
+    credits.total,
   );
 
   return (
@@ -118,7 +150,7 @@ export default async function DashboardPage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 border border-ink-line bg-ink-800 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-paper">
                 <span className="block h-1.5 w-1.5 bg-flare" aria-hidden="true" />
-                {formatNumber(SAMPLE_CREDITS.remaining)} credits
+                {formatNumber(credits.remaining)} credits
               </span>
               <Link href="/pricing" className="btn-primary !px-4 !py-2">
                 Buy more
@@ -144,10 +176,10 @@ export default async function DashboardPage() {
                   ) : null}
                 </div>
                 <p className="mt-4 font-serif text-6xl leading-none tracking-[-0.02em] text-paper">
-                  {formatNumber(SAMPLE_CREDITS.remaining)}
+                  {formatNumber(credits.remaining)}
                 </p>
                 <p className="mt-2 text-sm text-paper-dim">
-                  of {formatNumber(SAMPLE_CREDITS.total)} credits this month
+                  of {formatNumber(credits.total)} credits granted
                 </p>
                 <div
                   className="mt-5 h-1.5 w-full bg-ink-600"
@@ -164,13 +196,12 @@ export default async function DashboardPage() {
                 </div>
                 <div className="mt-2 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-paper-muted">
                   <span>{usedPercent}% used</span>
-                  <span>Resets {SAMPLE_CREDITS.resetsOn}</span>
+                  <span>
+                    {preview ? `Resets ${SAMPLE_CREDITS.resetsOn}` : "Credit ledger · no expiry"}
+                  </span>
                 </div>
                 <p className="sr-only">
-                  {formatCredits(
-                    SAMPLE_CREDITS.remaining,
-                    SAMPLE_CREDITS.total,
-                  )}
+                  {formatCredits(credits.remaining, credits.total)}
                 </p>
               </section>
 
@@ -179,24 +210,24 @@ export default async function DashboardPage() {
                 <div className="flex items-center justify-between gap-3">
                   <p className="eyebrow">BYOK keys</p>
                   <span className="border border-ink-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-paper-muted">
-                    Stub · P4
+                    {byokLast4 ? "Key saved" : "No key saved"}
                   </span>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-paper-dim">
-                  Bring your own OpenAI or Anthropic key. Encrypted at rest with
-                  AES-256-GCM, decrypted per request, never logged.
+                  Bring your own OpenAI key. Encrypted at rest with
+                  AES-256-GCM (ciphertext + iv + auth tag only), decrypted per
+                  request, never logged or returned.
                 </p>
                 <div className="mt-4 flex items-center justify-between border border-ink-line bg-ink px-3 py-2.5 font-mono text-[11px] text-paper-muted">
-                  <span>sk-••••••••••••••••••••</span>
-                  <span>No key saved</span>
+                  <span>{byokLast4 ? maskKey(byokLast4) : "sk-••••••••••••••••"}</span>
+                  <span>{byokLast4 ? "OpenAI · active" : "Platform key"}</span>
                 </div>
-                <button
-                  type="button"
-                  disabled
-                  className="btn-ghost mt-4 w-full !py-2.5"
-                >
-                  Add a key — coming in P4
-                </button>
+                <p className="mt-4 text-xs leading-relaxed text-paper-muted">
+                  Key CRUD UI and save route land in P4. Encrypt/decrypt helpers
+                  (<code className="font-mono">src/lib/server/byok.ts</code>) and
+                  the <code className="font-mono">api_keys</code> table with RLS
+                  are live.
+                </p>
               </section>
 
               {/* MCP tools */}
@@ -235,7 +266,7 @@ export default async function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-line px-6 py-4">
               <p className="eyebrow">Credits ledger</p>
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-paper-muted">
-                Last 3 entries · sample data
+                {preview ? ledgerLabel : `${ledgerLabel} · ${realLedgerCount} rows`}
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -249,17 +280,25 @@ export default async function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {SAMPLE_LEDGER.map((entry, index) => (
+                  {ledger.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-8 text-center text-sm text-paper-muted">
+                        No credit entries yet. Buy a plan or start a chat to see
+                        the ledger fill in.
+                      </td>
+                    </tr>
+                  ) : null}
+                  {ledger.map((entry, index) => (
                     <tr
-                      key={`${entry.label}-${entry.when}`}
+                      key={`${entry.label}-${entry.when}-${index}`}
                       className={
-                        index < SAMPLE_LEDGER.length - 1
+                        index < ledger.length - 1
                           ? "border-b border-ink-line"
                           : ""
                       }
                     >
                       <td className="px-6 py-4 text-paper">{entry.label}</td>
-                      <td className="px-6 py-4 text-paper-muted">
+                      <td className="max-w-[16rem] truncate px-6 py-4 font-mono text-[11px] text-paper-muted">
                         {entry.detail}
                       </td>
                       <td

@@ -112,6 +112,8 @@ export async function createPolarCheckout(args: {
   planId: PlanId;
   successUrl: string;
   customerEmail?: string;
+  /** Signed-in Supabase user id, carried in metadata for webhook grants. */
+  userId?: string;
 }): Promise<CheckoutResult> {
   const token = process.env.POLAR_ACCESS_TOKEN;
   const productEnv = PRODUCT_ENV[args.planId];
@@ -141,7 +143,10 @@ export async function createPolarCheckout(args: {
         products: [productId],
         success_url: args.successUrl,
         ...(args.customerEmail ? { customer_email: args.customerEmail } : {}),
-        metadata: { plan: args.planId },
+        metadata: {
+          plan: args.planId,
+          ...(args.userId ? { user_id: args.userId } : {}),
+        },
       }),
       cache: "no-store",
     });

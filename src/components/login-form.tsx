@@ -7,13 +7,24 @@ type Notice = { tone: "ok" | "error" | "info"; text: string } | null;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function LoginForm({ configured }: { configured: boolean }) {
+export function LoginForm({
+  configured,
+  next = "/dashboard",
+  initialError = null,
+}: {
+  configured: boolean;
+  next?: string;
+  initialError?: string | null;
+}) {
   const [email, setEmail] = useState("");
-  const [notice, setNotice] = useState<Notice>(null);
+  const [notice, setNotice] = useState<Notice>(
+    initialError ? { tone: "error", text: initialError } : null,
+  );
   const [busy, setBusy] = useState<"google" | "email" | null>(null);
 
   function callbackUrl() {
-    return `${window.location.origin}/auth/callback`;
+    const safeNext = next.startsWith("/") ? next : "/dashboard";
+    return `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
   }
 
   function handleMissingConfig() {

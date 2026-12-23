@@ -22,18 +22,19 @@
 
 ## 4. 포함 모듈 (v1 범위)
 
-| 모듈 | 내용 | 상태(12-23 기준) |
+| 모듈 | 내용 | 상태(12-23 P2 기준) |
 | --- | --- | --- |
-| 랜딩 | Hero(3D 스크롤 제품 쇼케이스 — Nike 3D 릴스 참고), Features, Pricing, FAQ, Footer. 다크 테마 | 스캐폴드 |
-| SEO·블로그 | metadata, sitemap, robots, MDX 블로그 1편 | 예정 |
-| 인증 | Supabase Auth — Google OAuth + Magic Link, `@supabase/ssr` 쿠키 세션, `/dashboard` 보호 | 스텁 |
-| 결제 | Polar.sh Checkout + Webhook(구독·일회 결제), Supabase에 구독 상태 저장 | 스텁 |
-| 크레딧 | 토큰 사용량 → 크레딧 차감, 월 한도, 상단 크레딧 표시 | 스텁 |
-| AI 채팅 | Vercel AI SDK 스트리밍 `/api/chat`, 대화 저장 | 스텁 |
-| BYOK | 사용자 OpenAI/Anthropic 키를 서버에서 AES-256-GCM 암호화 저장(원문 노출 금지) | 스텁 |
-| MCP | MCP 서버(HTTP/SSE) 설정 → 채팅 도구로 연결하는 샘플 1종 | 예정 |
-| 메일 | Resend 트랜잭션 메일(환영·영수증) 스텁 | 예정 |
-| 품질 | Vitest 테스트, GitHub Actions CI(lint·typecheck·build·test), `AGENTS.md` 규칙 파일 | 스캐폴드 |
+| 랜딩 | Hero(3D 스크롤 제품 쇼케이스 — Nike 3D 릴스 참고), Features, Pricing, FAQ, Footer. 다크 테마 | 동작(P1) |
+| SEO·블로그 | metadata, sitemap, robots, MDX 블로그 1편 | 동작(P1) · MDX 파이프라인 예정 |
+| 인증 | Supabase Auth — Google OAuth + Magic Link, `@supabase/ssr` 쿠키 세션, `src/middleware.ts`로 `/dashboard`·`/api/chat` 보호 | **동작(P2)** — Supabase 키 필요 |
+| 결제 | Polar.sh Checkout + Webhook(구독·일회 결제), Supabase에 구독 상태 저장 | **웹훅 동작(P2)** · 체크아웃은 키 대기 |
+| 크레딧 | 토큰 사용량 → 크레딧 차감(1,000토큰=1크레딧·최소 1), `credit_ledger` 잔액=sum, 상단 크레딧 표시 | **동작(P2)** · 월 한도·원자적 RPC는 P3 |
+| AI 채팅 | Vercel AI SDK 스트리밍 `/api/chat`, 대화 저장, 세션·크레딧 게이트(401/402) | **동작(P2)** — 키 필요 |
+| BYOK | 사용자 OpenAI 키를 서버에서 AES-256-GCM 암호화 저장·요청 시 복호화(평문 노출 금지) | **암호화 라이브러리·테이블·채팅 연동 동작(P2)** · 저장/회전 UI는 P4 |
+| DB·RLS | `supabase/migrations/0001_init.sql` — profiles, subscriptions, credit_ledger, chats, messages, api_keys, mcp_servers, polar_events + RLS + 신규가입 trigger | **SQL 완비(P2)** · 실제 프로젝트 적용은 P3 |
+| MCP | MCP 서버(HTTP/SSE) 설정 → 채팅 도구로 연결하는 샘플 1종 | 예정(P4) |
+| 메일 | Resend 트랜잭션 메일(환영·영수증) 스텁 | 예정(P4/P5) |
+| 품질 | Vitest 64 테스트, GitHub Actions CI(lint·typecheck·test·build), `AGENTS.md` 규칙 파일 | 동작(P2) |
 
 ## 5. 가격 초안 (일회 결제, Polar.sh)
 
@@ -56,9 +57,9 @@
 ## 7. 로드맵
 
 1. **P1 뼈대** (12-23~24): 저장소 `changgi/shipfast-ai` 생성, Next.js 16 + TS + Tailwind 스캐폴드, CI, AGENTS.md, 랜딩 초안 푸시.
-2. **P2 인증·DB**: Supabase 스키마(profiles, subscriptions, credits_ledger, chats, messages, api_keys) + RLS, 로그인→대시보드.
-3. **P3 결제·크레딧**: Polar checkout/webhook → 크레딧 지급, AI 채팅 토큰 → 크레딧 차감.
-4. **P4 AI·MCP**: 스트리밍 채팅, BYOK 암호화, MCP 도구 연결 샘플.
+2. **P2 인증·DB·크레딧·BYOK** (12-23 **완료**): `0001_init.sql` 스키마(profiles, subscriptions, credit_ledger, chats, messages, api_keys, mcp_servers, polar_events) + RLS + 가입 trigger, Polar 웹훅 크레딧 지급(EARLY 500·STARTER 1,000·PRO 2,500, event_id 멱등), BYOK AES-256-GCM, `/api/chat` 크레딧 차감·대화 저장, middleware 보호, 대시보드 실데이터.
+3. **P3 실연동·강화**: 실제 Supabase 프로젝트에 migration 적용, Polar 샌드박스 웹훅 실측, `spend_credits` 원자적 RPC, 월 한도, BYOK 키 저장/회전/삭제 라우트.
+4. **P4 AI·MCP**: MCP 도구 연결 샘플, BYOK 대시보드 폼, 스트리밍 대화 기록 UI.
 5. **P5 판매 개시**: Vercel 배포, 3D 히어로 완성, 데모 페이지, 문서, Polar 상품 등록, 홍보 키트(카드뉴스·LinkedIn·X).
 
 ## 8. 제약·원칙

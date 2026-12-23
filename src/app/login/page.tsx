@@ -12,8 +12,32 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function LoginPage() {
+const CALLBACK_ERRORS: Record<string, string> = {
+  supabase_not_configured:
+    "Supabase isn't configured in this environment, so sign-in cannot finish.",
+  exchange_failed: "That sign-in link could not be exchanged. Try again.",
+  otp_failed: "That magic link is invalid or has expired. Request a new one.",
+  missing_code: "The sign-in callback was missing its code. Start again.",
+  callback_failed: "Sign-in failed. Please try again.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ next?: string; error?: string }>;
+}) {
   const configured = isSupabaseConfigured();
+  const resolved = (await searchParams) ?? {};
+  const next =
+    typeof resolved.next === "string" &&
+    resolved.next.startsWith("/") &&
+    !resolved.next.startsWith("//")
+      ? resolved.next
+      : "/dashboard";
+  const initialError =
+    typeof resolved.error === "string"
+      ? (CALLBACK_ERRORS[resolved.error] ?? "Sign-in failed. Please try again.")
+      : null;
 
   return (
     <>
@@ -30,7 +54,8 @@ export default function LoginPage() {
             </h1>
             <p className="mt-5 max-w-md text-base leading-relaxed text-paper-dim">
               Sessions are cookie-based and handled by Supabase Auth. Google
-              OAuth and magic links both land on <code className="font-mono text-sm text-paper">/dashboard</code>.
+              OAuth and magic links both land on <code className="font-mono text-sm text-paper">/dashboard</code>,
+              and the middleware refreshes the cookie on every visit.
             </p>
             <p className="mt-8 max-w-md text-xs leading-relaxed text-paper-muted">
               Just looking around?{" "}
@@ -51,7 +76,11 @@ export default function LoginPage() {
                 Access your kit
               </h2>
               <div className="mt-6">
-                <LoginForm configured={configured} />
+                <LoginForm
+                  configured={configured}
+                  next={next}
+                  initialError={initialError}
+                />
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-paper-muted">
                 By continuing you agree to the licence terms. We only store

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { PLAN_IDS, getPlan } from "@/lib/plans";
 import { createPolarCheckout } from "@/lib/server/polar";
+import { getCurrentUser } from "@/lib/server/supabase";
 
 const bodySchema = z.object({
   plan: z.enum(PLAN_IDS),
@@ -55,10 +56,15 @@ export async function POST(request: Request) {
     process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin
   ).replace(/\/$/, "");
 
+  // When signed in, stamp the user id into Polar metadata so the webhook can
+  // credit the right account even if the checkout email differs.
+  const user = await getCurrentUser().catch(() => null);
+
   const result = await createPolarCheckout({
     planId: plan.id,
     successUrl: `${appUrl}/dashboard?checkout=success`,
-    customerEmail: parsed.data.email,
+    customerEmail: parsed.data.email ?? user?.email ?? undefined,
+    userId: user?.id,
   });
 
   if (!result.ok) {
