@@ -55,8 +55,8 @@ The repository is at **v0.6 (P6, 2026-12-24) and live at https://shipfast-ai-nin
   landing, pricing, blog, docs, SEO files, health check, auth flow (`/login`,
   `/auth/callback`, proxy protection), Polar webhook verification and idempotent credit
   grants, credit ledger with the atomic `spend_credits` RPC and monthly cap, `/api/chat`
-  streaming with BYOK OpenAI/Anthropic resolution, `/api/keys` BYOK vault, `/api/mcp` CRUD
-  + SSRF guard + MCP client, Resend welcome and receipt emails.
+  streaming with BYOK OpenAI/Anthropic resolution, `/api/keys` BYOK vault, `/api/mcp` CRUD,
+  SSRF guard and MCP client, Resend welcome and receipt emails.
 - **Not yet exercised against live services:** the first real paid order (webhook credit
   grant + purchase receipt email), a real external MCP server end to end, Anthropic BYOK
   with a real key, and delivery to addresses other than the Resend account owner (no
