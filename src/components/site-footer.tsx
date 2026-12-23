@@ -27,7 +27,9 @@ const COLUMNS: {
   {
     title: "Docs",
     links: [
-      { href: `${site.github}#readme`, label: "README", external: true },
+      { href: "/docs", label: "Documentation" },
+      { href: "/docs/ko", label: "한국어 문서" },
+      { href: `${site.github}/blob/main/README.ko.md`, label: "README.ko.md", external: true },
       { href: `${site.github}/blob/main/AGENTS.md`, label: "AGENTS.md", external: true },
       { href: `${site.github}/blob/main/SPEC.md`, label: "SPEC.md", external: true },
       { href: "https://docs.polar.sh", label: "Polar docs", external: true },

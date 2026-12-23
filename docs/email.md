@@ -1,6 +1,7 @@
 # Email (Resend) setup
 
-ShipFast AI sends two transactional emails through [Resend](https://resend.com):
+ShipFast AI sends two transactional emails through [Resend](https://resend.com) — plain
+HTML + text built in code, no React email templates and no extra npm package:
 
 | Email | Trigger | Code |
 | --- | --- | --- |
@@ -25,7 +26,20 @@ EMAIL_FROM="ShipFast AI <hello@yourdomain.com>"
   with an info log (`[email] skipped "…" → pe****@example.com (RESEND_API_KEY
   not set)`). Sign-in and webhooks never fail because email is off.
 
-## 2. Database
+## 2. What the emails contain
+
+- **Welcome** (`buildWelcomeEmail`, subject `Welcome to ShipFast AI`): greets the user by
+  name (or "there"), then three next steps — add a BYOK key in the dashboard, connect an
+  MCP server, and buy a plan on `/pricing` to add credits.
+- **Purchase receipt** (`buildPurchaseReceiptEmail`, subject
+  `Your ShipFast AI receipt — <PLAN>`): the plan name, the credits added (with thousands
+  separators), the order id when the event has one, and a pointer to the dashboard credit
+  ledger.
+
+User-supplied values (name, plan name, order id) are escaped with `escapeHtml`; the text
+part is always included next to the HTML part.
+
+## 3. Database
 
 The welcome email is sent **once per account**. After a successful send,
 `profiles.welcomed_at` is stamped so later sign-ins skip it:
@@ -38,7 +52,7 @@ alter table public.profiles add column if not exists welcomed_at timestamptz;
 Apply `0003_email_welcome.sql` together with `0001_init.sql` and
 `0002_credits_rpc.sql` (`supabase db push`, or paste into the SQL editor).
 
-## 3. How it behaves
+## 4. How it behaves
 
 - **Welcome** — `/auth/callback` reads the signed-in user, calls
   `sendWelcomeEmailOnce({ supabase, userId, to, name })`. It checks
@@ -57,7 +71,7 @@ Apply `0003_email_welcome.sql` together with `0001_init.sql` and
   `buildPurchaseReceiptEmail`). User-supplied values are escaped with
   `escapeHtml`, and log lines only contain masked addresses (`maskEmail`).
 
-## 4. Test locally
+## 5. Test locally
 
 ```bash
 # .env.local
@@ -72,7 +86,7 @@ EMAIL_FROM="ShipFast AI <onboarding@resend.dev>"
    `credit_ledger` row; the receipt goes to the customer email on the event.
 3. Unit tests (no network): `npm test -- src/lib/server/email.test.ts`.
 
-## 5. Troubleshooting
+## 6. Troubleshooting
 
 | Symptom | Cause / fix |
 | --- | --- |
@@ -80,3 +94,10 @@ EMAIL_FROM="ShipFast AI <onboarding@resend.dev>"
 | `HTTP 403` from Resend | `EMAIL_FROM` domain is not verified yet; add the DNS records or use the onboarding address for tests. |
 | Welcome email not sent on second login | Expected — `profiles.welcomed_at` is set after the first successful send. |
 | No receipt after a paid order | Check the webhook response: only `status: "processed"` **and** `granted: true` for `order.paid` triggers a receipt; duplicates and unknown products never do. |
+
+## See also
+
+- [polar.md](./polar.md) — the `order.paid` webhook that triggers the receipt
+- [supabase.md](./supabase.md) — `profiles.welcomed_at` and the `/auth/callback` flow
+- [deploy.md](./deploy.md) — `RESEND_API_KEY` and `EMAIL_FROM` in production
+- [Documentation index](./README.md)

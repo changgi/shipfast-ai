@@ -7,9 +7,9 @@ export const FAQ: readonly FaqItem[] = [
       "A boilerplate: a Next.js 16 App Router project you own outright. There is no runtime package to upgrade, no abstraction to learn around. Delete what you do not need and keep what you do.",
   },
   {
-    question: "How finished is v0.1?",
+    question: "How finished is it?",
     answer:
-      "The skeleton is complete and honest: landing, pricing, blog, SEO, health check, checkout contract, webhook signature verification, streaming chat route and a CI pipeline that runs lint, typecheck, tests and a production build. Auth, payments, credits and chat ship as typed stubs that switch on when you add your Supabase, Polar and OpenAI keys.",
+      "The module table in the README keeps Working and Stub separate. Working today: landing, pricing, blog, docs, SEO, the Supabase schema and RLS migrations, auth (Google + magic link) with proxy protection, the Polar webhook's signature check and idempotent credit grants, the credit ledger with an atomic spend RPC and monthly cap, streaming chat with BYOK OpenAI/Anthropic, the BYOK key vault, MCP tools behind an SSRF guard, and Resend welcome and receipt emails — covered by 203 unit tests. Checkout is key-ready: it calls Polar as soon as your token and product id are set. The migrations, the Polar sandbox webhook, a real MCP server and live email have not been run against live services yet, and the docs say so.",
   },
   {
     question: "Do I need my own API keys?",

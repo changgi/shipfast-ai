@@ -59,7 +59,7 @@ export const POSTS: readonly Post[] = [
       },
       {
         type: "p",
-        text: "Stubs are labelled as stubs. In v0.1 the skeleton, landing, SEO, blog and API contracts are real; auth, payments, credits and chat turn on when you add your own provider keys. An honest map beats a demo that pretends to be finished.",
+        text: "Stubs are labelled as stubs. In v0.3 the skeleton, landing, SEO, blog, auth, credits, streaming chat, the BYOK vault, MCP tools and the Polar webhook are real code with tests; checkout switches on the moment your Polar token and product ids are in place. An honest map beats a demo that pretends to be finished.",
       },
       { type: "h2", text: "Who it is not for" },
       {

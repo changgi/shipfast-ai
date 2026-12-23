@@ -1,0 +1,146 @@
+# 쉽패스트 AI (ShipFast AI) — 한국어 안내
+
+> **ShipFast의 뼈대 위에 AI 배관을 미리 붙여 둔 스타터 키트.**  
+> Next.js 16 · React 19 · TypeScript · Tailwind CSS · Supabase · Polar.sh · Vercel AI SDK · MCP · Resend
+
+쉽패스트 AI는 AI SaaS를 만드는 1인 개발자·바이브 코더를 위한 **일회 결제 스타터 키트**입니다.
+로그인, 결제, 데이터베이스, 크레딧 과금, 스트리밍 AI 채팅, BYOK 키 금고, MCP 도구 연결,
+메일, SEO까지 한 저장소에 이미 배선돼 있어서, 빈 화면이 아니라 **돌아가는 제품**에서 출발합니다.
+
+- 저장소: https://github.com/changgi/shipfast-ai
+- 영문 원문 문서: [`README.md`](./README.md) · [`SPEC.md`](./SPEC.md) · [`AGENTS.md`](./AGENTS.md)
+- 웹 문서(배포 후): `/docs`, 한국어 `/docs/ko`
+- 이 문서는 영문 README의 번역이 아니라 한국어 독자를 위해 다시 쓴 안내서입니다.
+
+---
+
+## 지금 들어 있는 것 (v0.3 + P4 문서 패스 — 2026-12-23)
+
+상태 표기는 영문 README와 같은 원칙입니다. **동작**은 오늘 실행할 수 있는 코드,
+**스텁**은 타입이 잡힌 계약과 화면은 있으나 키를 넣기 전에는 선택한 기능이 꺼져 있는
+모듈입니다. 키가 없으면 막히는 대신 **어떤 환경변수가 없는지 이름을 붙여** 알려 줍니다.
+
+| 모듈 | 상태 | 지금 되는 것 |
+| --- | --- | --- |
+| 랜딩 `/` | **동작** | 다크 에디토리얼 랜딩, 스크롤 구동 CSS 3D 히어로(3단계), 기능·가격·FAQ·푸터, 모바일 내비 |
+| SEO·블로그 | **동작** | 메타데이터·Open Graph, `sitemap.ts`, `robots.ts`, 정적 블로그 글 1편(타입 블록 방식, MDX 아님) |
+| 문서 `/docs` | **동작** | `docs/`의 마크다운을 정적 페이지로 표시(영문 9편 + 한국어 6편) |
+| 로그인 `/login` | **동작 (Supabase 키 필요)** | Google OAuth + 매직 링크, `?next=` 복귀, `/auth/callback`, 첫 로그인 환영 메일 1회 |
+| 대시보드 `/dashboard` | **동작 (Supabase 키 필요)** | 세션 이메일, 크레딧 잔액·월 한도·원장 10행, BYOK 카드, MCP 카드. 키 없으면 샘플 데이터 미리보기 |
+| 크레딧·원장 | **동작 (마이그레이션 필요)** | 1,000토큰 = 1크레딧(최소 1), 원장 합계 = 잔액, 원자적 `spend_credits` RPC, `monthly_reset`, `MONTHLY_CREDIT_CAP` 월 한도 |
+| AI 채팅 `/api/chat` | **동작 (키 필요)** | Zod 검증, 세션·크레딧·월 한도 게이트(401/402), `streamText` 스트리밍, BYOK OpenAI → Anthropic → 플랫폼 키, MCP 도구 연결, 사용량 차감·대화 저장 |
+| BYOK 금고 | **동작 (키 필요)** | AES-256-GCM 암호화 저장, `GET/POST/DELETE /api/keys`(목록은 `provider`·`last4`·`created_at`만), 저장·회전·삭제 |
+| MCP | **동작 (키 필요)** | `GET/POST/DELETE /api/mcp`(사용자당 5대), SSRF 가드(사설 IP·localhost·DNS·리다이렉트 차단), Streamable HTTP/SSE 클라이언트, 도구 12개·호출 4회 상한 |
+| 결제 `/api/checkout` | **스텁 (키 대기)** | 요청 검증 + Polar 체크아웃 호출. `POLAR_ACCESS_TOKEN`·상품 id가 없으면 빠진 변수 이름과 함께 503 |
+| Polar 웹훅 | **동작 (키 필요)** | 서명 검증(5분 창), `order.paid` 등 이벤트 멱등 처리, EARLY 500 · STARTER 1,000 · PRO 2,500 크레딧 지급, 구매 영수증 메일 |
+| 메일(Resend) | **동작 (키 필요)** | 첫 로그인 환영 메일, 구매 영수증. `RESEND_API_KEY`가 없으면 조용히 건너뜀 |
+| DB(마이그레이션) | **SQL 완비 · 실DB 적용 전** | `0001` 스키마·RLS·트리거, `0002` 크레딧 RPC, `0003` 환영 메일 표시 |
+| 품질 | **동작** | Vitest 단위 테스트, GitHub Actions CI(lint·typecheck·test·build), 링크 검사 스크립트 |
+
+자세한 모듈별 표는 영문 [`README.md`](./README.md#module-status-v04-p4--2026-12-23)에 있습니다.
+
+## 5분 셋업
+
+Node 22 이상과 npm만 있으면 계정 없이 바로 돌아갑니다.
+
+```bash
+git clone https://github.com/changgi/shipfast-ai.git
+cd shipfast-ai
+npm install
+cp .env.example .env.local
+npm run dev          # → http://localhost:3000
+```
+
+키가 하나도 없어도 `/`, `/pricing`, `/blog`, `/docs`와 `/api/health`는 그대로 동작하고,
+`/dashboard`는 샘플 데이터 미리보기로 열립니다. `/api/chat`·`/api/checkout`은 어떤
+환경변수가 없는지 적은 `503`을 돌려줍니다.
+
+서비스 연결은 순서가 자유롭습니다.
+
+1. **Supabase** — [Project Settings → API]의 URL·anon 키·service_role 키를 `.env.local`에,
+   [`supabase/migrations/`](./supabase/migrations)의 `0001` → `0002` → `0003`을 SQL 에디터에서
+   실행, Authentication에 Site URL(`http://localhost:3000`)과 Redirect URL
+   (`http://localhost:3000/auth/callback`) 등록, Google 제공자 사용 + Email 매직 링크 유지
+2. **Polar.sh** — 일회 결제 상품 3개(EARLY $49 / STARTER $99 / PRO $199) 생성, 상품 id를
+   `POLAR_PRODUCT_ID_*`에, 웹훅 `https://<도메인>/api/webhook/polar` 등록
+3. **AI 키** — `OPENAI_API_KEY`(플랫폼 크레딧) 또는 `BYOK_ENCRYPTION_KEY` + 대시보드에서
+   사용자 키 저장
+4. **선택** — `RESEND_API_KEY`·`EMAIL_FROM`(메일), 공개 MCP 서버(MCP 카드에서 등록)
+5. **배포** — Vercel에 저장소를 import하고 환경변수를 붙여넣기
+
+전체 환경변수 표와 배포 체크리스트는 영문 [`docs/deploy.md`](./docs/deploy.md)에 있습니다.
+
+## 한국어 문서 (요약 6편)
+
+영문 문서 전체를 번역하지 않고, 핵심만 정확히 추린 한국어 요약입니다.
+
+| 문서 | 다루는 것 |
+| --- | --- |
+| [한국어 문서 안내](./docs/ko/README.md) | 여섯 편 안내와 상태 표기 원칙 |
+| [시작하기](./docs/ko/getting-started.md) | 5분 실행, 키 없이 되는 것, 서비스 연결 순서, 스크립트 |
+| [Supabase](./docs/ko/supabase.md) | 마이그레이션 `0001`~`0003`, Auth(Google·매직 링크), RLS, `src/proxy.ts` |
+| [Polar.sh](./docs/ko/polar.md) | 상품 3종, 환경변수, 웹훅 이벤트, 크레딧 매핑, 샌드박스 테스트 |
+| [크레딧](./docs/ko/credits.md) | 토큰→크레딧, 원장, `spend_credits` RPC, 월 한도, `monthly_reset` |
+| [BYOK](./docs/ko/byok.md) | AES-256-GCM 구조, `/api/keys`, 키 회전, 정책 |
+| [MCP](./docs/ko/mcp.md) | 서버 등록, SSRF 가드, 도구·호출 상한, 실패 시 동작 |
+
+영문 문서는 [`docs/README.md`](./docs/README.md)에서 시작합니다
+(위 6편 + [메일](./docs/email.md) · [배포](./docs/deploy.md) · [FAQ](./docs/faq.md)).
+
+## 가격과 라이선스
+
+일회 결제(Polar.sh가 Merchant of Record로 VAT·인보이스 처리), 플랜 정의는
+[`src/lib/plans.ts`](./src/lib/plans.ts).
+
+| 플랜 | 가격 | 대상 |
+| --- | --- | --- |
+| EARLY | $49 | 얼리버드(선착순 100 배지), 개인 프로젝트 1인, v1 업데이트 |
+| STARTER | $99 | 개인·클라이언트 무제한 1인, 새 AI 모듈 포함 평생 업데이트, 우선 이메일 지원 |
+| PRO | $199 | 팀 라이선스 최대 5석, 상업 리스킨·클라이언트 작업, 상업용 문서, 인보이스 |
+
+- **환불:** 저장소를 클론하지 않았다면 14일 내 전액 환불. 저장소 접근이 제공된 뒤에는
+  디지털 상품이라 환불 불가. EU·UK 법정 철회권은 그대로 적용됩니다.
+- **업데이트:** EARLY는 v1 업데이트, STARTER·PRO는 새 AI 모듈 포함 평생 업데이트.
+  코드는 내 것이므로 업데이트는 `git pull` 또는 파일 복사로 직접 반영합니다.
+
+자세한 내용은 영문 [`docs/faq.md`](./docs/faq.md).
+
+## 정직하게 말해 둘 것 — 아직 검증하지 않은 부분
+
+영문 README의 모듈 표와 같은 기준입니다. 이 저장소에서 **아직 실제 서비스로 확인하지
+않은 것**:
+
+- 마이그레이션 `0001`~`0003`은 SQL 파서 테스트로만 검증했고 실제 Supabase 프로젝트에
+  적용해 본 적은 없습니다.
+- Polar 샌드박스 웹훅은 실제로 받아 본 적이 없습니다(서명 검증·지급 로직은 단위 테스트).
+- 외부 MCP 서버와의 실제 연결(e2e)은 아직 없습니다(커넥터는 mock으로 검증).
+- Resend 실제 발송, Anthropic 실제 호출은 아직 확인하지 않았습니다.
+- `/api/checkout`은 키를 넣으면 실제 Polar API를 부르는 **키 대기 스텁**입니다.
+- Vercel 배포와 라이브 데모, Polar 상품 등록은 다음 단계입니다.
+
+## 남은 일 (로드맵)
+
+| 단계 | 범위 | 상태 |
+| --- | --- | --- |
+| P1 | 뼈대·랜딩·SEO·블로그·CI | 완료 |
+| P2 | Supabase 스키마·RLS·Polar 웹훅·BYOK 암호화·크레딧 원장 | 완료 |
+| P3 | BYOK API·MCP·`spend_credits` RPC·월 한도·Resend·`src/proxy.ts` | 완료 |
+| P4 | 문서(`docs/`·`README.ko.md`·`/docs` 라우트)·판매·홍보 문안 초안 | 이번 작업 |
+| P5 | 실제 Supabase에 마이그레이션 적용, Polar 샌드박스 웹훅 실측, Vercel 배포·데모, Polar 상품 등록, 홍보 게시, 스트리밍 대화 기록 UI | 예정 |
+
+## 저장소 구조 (요약)
+
+```
+src/app/            랜딩, pricing, blog, docs, login, dashboard, auth/callback, api/*
+src/components/     히어로(3D 스크롤), 가격표, 로그인 폼, 대시보드 채팅, BYOK 카드, MCP 카드 …
+src/lib/            plans, faq, posts, site, env, format, docs, markdown
+src/lib/server/     supabase(-admin), credits, byok, keys, polar(-grants/-store),
+                    chat-provider, mcp, email, api-auth …
+src/proxy.ts        Next 16 proxy — 세션 갱신 + /dashboard·/api/chat·/api/keys·/api/mcp 보호
+supabase/migrations/ 0001_init.sql · 0002_credits_rpc.sql · 0003_email_welcome.sql
+docs/               영문 문서 9편 + 한국어 요약 6편(docs/ko/)
+scripts/            check-doc-links.mjs — README·docs 상대 링크 검사
+```
+
+`src/lib/server/*`는 서버 전용이며 클라이언트 컴포넌트에서 import하지 않습니다.
+에이전트용 규칙은 [`AGENTS.md`](./AGENTS.md)에 있습니다.

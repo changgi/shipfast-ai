@@ -46,14 +46,14 @@ const FEATURES: Feature[] = [
     title: "MCP",
     tag: "Tool servers",
     description:
-      "Attach HTTP/SSE MCP servers to chat. One sample server ships in the repo so you can watch tool calls stream end to end on day one.",
+      "Register up to 5 public HTTP/SSE MCP servers per user. Their tools attach to chat with a 12-tool / 4-call cap and a 3-second timeout, behind an SSRF guard — and a failing server leaves chat running without tools.",
   },
   {
     n: "07",
     title: "Email",
     tag: "Resend",
     description:
-      "Welcome and receipt emails as React templates through Resend. No dashboard copy-paste, no broken plain-text fallback.",
+      "Welcome and purchase-receipt emails through the Resend REST API — HTML and text templates built in code, escaped and masked in logs, and skipped quietly when no key is set.",
   },
   {
     n: "08",

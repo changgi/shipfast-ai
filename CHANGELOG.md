@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.4.0 — 2026-12-23 (P4: docs site, Korean README, launch copy)
+
+### Added
+- `docs/`: 9 English guides — `getting-started`, `supabase`, `polar`, `credits`, `byok`,
+  `mcp`, `email` (expanded), `deploy`, `faq` — plus a `docs/README.md` index. Every route,
+  env name, limit and SQL function matches the code; stubs and unverified items are
+  labelled as such.
+- `docs/ko/`: Korean summaries of the six core guides (`getting-started`, `supabase`,
+  `polar`, `credits`, `byok`, `mcp`) and an index; `README.ko.md` at the repo root is a
+  Korean-first guide written for Korean readers, not a translation of the README.
+- Static docs routes: `src/app/docs/page.tsx` (index), `src/app/docs/ko/page.tsx` (Korean
+  index) and `src/app/docs/[...slug]/page.tsx` (15 static doc pages) rendered from
+  `docs/**/*.md` by a dependency-free Markdown renderer (`src/lib/markdown.ts`) and a doc
+  registry (`src/lib/docs.ts`). Headings get GitHub-style ids, relative links resolve to
+  the matching `/docs` route or to GitHub blob/tree URLs, and tables, code fences, lists
+  and blockquotes render in `.doc-prose` (styles in `globals.css`).
+- `scripts/check-doc-links.mjs` + `npm run check:links`: checks every relative link and
+  heading anchor in `README.md`, `README.ko.md` and `docs/**/*.md` (19 files, 213 links,
+  8 anchors).
+- Header nav now includes **Docs**; the footer Docs column links `/docs`, `/docs/ko`,
+  `README.ko.md`, `AGENTS.md`, `SPEC.md`, Polar docs; `/docs`, `/docs/ko` and every doc
+  page are in `sitemap.ts`.
+- Tests: `src/lib/markdown.test.ts` (12) and `src/lib/docs.test.ts` (10) — renderer
+  blocks/inline/links, registry coverage of every docs file, link rewriting, and a
+  full relative-link + anchor check of README/docs. **203 tests in 15 files** (was 181).
+- Launch copy drafts (outside the app repo, in `deliverables/shipfast-ai/marketing/`):
+  `LAUNCH_COPY.md` (3 headlines, one paragraph, 8 features, pricing table, FAQ),
+  `linkedin_en.md` (804 chars), `x_thread.md` (10 posts, each ≤ 280 chars), `cardnews.md`
+  (8-slide outline), `product_hunt.md` (tagline + first comment) and a `README.md` with
+  the source of every number. **Drafts only — nothing was posted.**
+
+### Changed
+- `README.md`: documentation section, `/docs` row in the module table (heading is now
+  `Module status (v0.4, P4 — 2026-12-23)`), routes, scripts, project structure and
+  roadmap (P4 done, P5 launch next); removed a duplicated `SUPABASE_SERVICE_ROLE_KEY` row.
+- Landing FAQ (`src/lib/faq.ts`), two feature descriptions (`src/components/feature-grid.tsx`)
+  and one blog sentence (`src/lib/posts.ts`) corrected to match the P3 code — no more
+  "auth/payments/credits/chat are stubs" claim, no sample MCP server, no React email
+  templates.
+- `SPEC.md`: module table (203 tests, docs row) and roadmap (P4 done, P5 next).
+- 3D hero verified on a 390×844 mobile viewport with Playwright (all three stage copies
+  visible, no horizontal overflow, touch swipes snap 120px back / 300px forward, step
+  buttons jump): no code change was needed.
+
+### Still stubbed / next (P5)
+- Migrations 0001–0003 not yet applied to a live Supabase project; Polar sandbox webhook
+  untested; real MCP server e2e untested; real email delivery untested.
+- Vercel deploy + live demo, Polar products / store listing, publishing the promo copy,
+  streaming chat history UI.
+
 ## 0.3.0 — 2026-12-23 (P3: BYOK API · MCP · atomic credits RPC · Resend · proxy)
 
 ### Added

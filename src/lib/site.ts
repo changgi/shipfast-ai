@@ -14,6 +14,7 @@ export const site = {
 export const NAV_LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/docs", label: "Docs" },
   { href: "/blog", label: "Blog" },
   { href: "/#faq", label: "FAQ" },
 ] as const;
