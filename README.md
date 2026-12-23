@@ -1,36 +1,227 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ShipFast AI — the AI-native SaaS boilerplate
 
-## Getting Started
+> **ShipFast's skeleton, with the AI pipes already fitted.**  
+> Next.js 16 · React 19 · TypeScript · Tailwind CSS · Supabase · Polar.sh · Vercel AI SDK · MCP · Resend
 
-First, run the development server:
+ShipFast AI is a one-time-purchase starter kit for indie developers building AI SaaS:
+auth, payments, credits, streaming chat, a BYOK key vault, MCP tools, email and SEO —
+all wired into one repository, so you start from a working product instead of a blank page.
+
+- **Landing / demo:** https://shipfast-ai.changgi.vercel.app *(Vercel deploy lands in P5)*
+- **Source:** https://github.com/changgi/shipfast-ai
+- **Spec / roadmap:** [`SPEC.md`](./SPEC.md) · **Agent rules:** [`AGENTS.md`](./AGENTS.md)
+
+---
+
+## 5-minute setup
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/changgi/shipfast-ai.git
+cd shipfast-ai
+npm install
+cp .env.example .env.local
+```
+
+Requires **Node 22+** and npm.
+
+### 2. Run it
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# → http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Every page renders without any keys: `/dashboard` shows a clearly-labelled preview,
+`/api/chat` and `/api/checkout` answer with typed `503` messages telling you what is missing.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Supabase (auth + database)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a project at [supabase.com](https://supabase.com) → **Project Settings → API**.
+2. Put `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
+   `SUPABASE_SERVICE_ROLE_KEY` into `.env.local`.
+3. **Authentication → URL Configuration** → add:
+   - Site URL: `http://localhost:3000` (later your Vercel URL)
+   - Redirect URL: `http://localhost:3000/auth/callback`
+4. **Authentication → Providers** → enable **Google** (paste Google OAuth client id/secret)
+   and keep **Email → Magic link** on.
 
-## Learn More
+Now `/login` signs in with Google or a magic link, and `/dashboard` redirects
+anonymous visitors to `/login`.
 
-To learn more about Next.js, take a look at the following resources:
+### 4. Polar.sh (payments)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Create three one-time products in [Polar.sh](https://polar.sh): `EARLY $49`,
+   `STARTER $99`, `PRO $199` and copy their product ids into
+   `POLAR_PRODUCT_ID_EARLY`, `POLAR_PRODUCT_ID_STARTER`, `POLAR_PRODUCT_ID_PRO`.
+2. Create an organization access token → `POLAR_ACCESS_TOKEN`.
+3. Add a webhook endpoint `https://<your-domain>/api/webhook/polar` with a secret →
+   `POLAR_WEBHOOK_SECRET`. Subscribe to `order.paid` and `subscription.*`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`/api/checkout` then returns a real Polar checkout URL, and `/api/webhook/polar`
+verifies every delivery with Standard-Webhooks HMAC-SHA256.
 
-## Deploy on Vercel
+### 5. AI chat (OpenAI)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`, default `gpt-4o-mini`).
+`/api/chat` streams plain text with the Vercel AI SDK; without the key it returns a
+typed `503` and the dashboard chat panel stays in sample mode.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 6. Deploy to Vercel
+
+1. Push the repo to GitHub (already done) → **Vercel → Add New Project → Import**.
+2. Paste the environment variables from `.env.example` into Vercel.
+3. Set `NEXT_PUBLIC_APP_URL` to the production URL and add
+   `https://<your-domain>/auth/callback` to Supabase redirect URLs.
+
+No extra build settings are needed — Vercel detects Next.js automatically.
+
+---
+
+## Module status (v0.1, P1 — 2026-12-23)
+
+We keep this table honest: **Working** = real code you can exercise today,
+**Stub** = typed contract with a wired UI, waiting for the P2–P4 milestone / your keys.
+
+| Module | Status | What works today | What is stubbed / needs keys |
+| --- | --- | --- | --- |
+| Landing `/` | **Working** | Dark editorial landing, scroll-driven CSS 3D hero (3 stages, snap, rotation), features, pricing, FAQ, footer, mobile nav | — |
+| SEO | **Working** | Metadata + Open Graph, `sitemap.ts`, `robots.ts`, canonical URLs, per-post metadata | OG image card is generated by Next defaults |
+| Blog `/blog` | **Working** | Static post "Why AI SaaS needs a boilerplate" rendered from typed blocks, index page, SSG | No MDX pipeline yet (posts live in `src/lib/posts.ts`) |
+| Login `/login` | **Stub (UI working)** | Google OAuth + magic-link UI, validation, setup notice when env is missing, `/auth/callback` code/token exchange | Needs Supabase project keys + Google provider; no middleware session refresh yet |
+| Dashboard `/dashboard` | **Stub (UI working)** | Login-protected server component (redirects to `/login` when Supabase is on), credits card, ledger table, chat panel, BYOK/MCP cards | Shows sample data in preview mode; no Postgres queries yet (schema lands in P2) |
+| Credits | **Stub** | Balance card, monthly allowance, ledger table UI, `formatCredits` helpers | Deduction, ledger persistence and monthly reset come in P3 |
+| AI chat `/api/chat` | **Stub (key-ready)** | Zod-validated POST, AI SDK v7 `streamText` streaming, 503 when `OPENAI_API_KEY` unset, dashboard streaming client | No session check, credit deduction or message persistence yet (P3/P4) |
+| BYOK vault | **Stub** | Card in dashboard describing the contract; `BYOK_ENCRYPTION_KEY` in `.env.example` | AES-256-GCM encrypt/decrypt + key CRUD routes come in P4 |
+| MCP | **Planned** | Card in dashboard listing sample servers | Server + tool bridge come in P4 |
+| Payments `/api/checkout` | **Stub (key-ready)** | Zod-validated POST, Polar checkout API call, 503 with the exact missing env var, pricing buttons wired | Real checkout needs `POLAR_ACCESS_TOKEN` + product ids |
+| Polar webhook `/api/webhook/polar` | **Stub (verification is real)** | Standard-Webhooks HMAC-SHA256 signature check with 5-min replay window (unit-tested), typed JSON errors | Event handlers (`order.paid`, `subscription.*` → Supabase + credits) come in P3 |
+| Email | **Planned** | `RESEND_API_KEY` in `.env.example` | Resend templates (welcome, receipt) come in P4/P5 |
+| Health `/api/health` | **Working** | `200 { status: "ok", service: "shipfast-ai", version: "0.1.0", time }` | — |
+| Quality | **Working** | ESLint 9 flat config (`eslint-config-next` 16), `tsc --noEmit`, Vitest (12 tests), GitHub Actions CI: install → lint → typecheck → test → build | — |
+
+---
+
+## Pages, routes & API
+
+| Route | Type | Notes |
+| --- | --- | --- |
+| `/` | Static | Landing: 3-stage 3D scroll showcase, features, ledger, pricing, FAQ |
+| `/pricing` | Static | Pricing table + billing FAQ + CTA |
+| `/blog` | Static | Essay index |
+| `/blog/why-ai-saas-needs-a-boilerplate` | SSG | First post |
+| `/login` | Static | Supabase Auth UI stub (Google OAuth + magic link) |
+| `/dashboard` | Dynamic | Assumed protected; preview mode when Supabase is unset |
+| `/auth/callback` | Route handler | Exchanges OAuth `code` or email `token_hash` for a cookie session |
+| `GET /api/health` | Route handler | `200` JSON |
+| `POST /api/checkout` | Route handler | Body `{ "plan": "early" \| "starter" \| "pro" }` → `{ url }` or typed error |
+| `POST /api/webhook/polar` | Route handler | Verifies `webhook-id` / `webhook-timestamp` / `webhook-signature` |
+| `POST /api/chat` | Route handler | Body `{ "messages": [{ "role", "content" }] }` → text stream or typed error |
+| `/sitemap.xml`, `/robots.txt` | Generated | From `src/app/sitemap.ts`, `robots.ts` |
+
+---
+
+## Scripts
+
+```bash
+npm run dev        # next dev (Turbopack)
+npm run build      # next build
+npm run start      # next start
+npm run lint       # eslint .  (flat config via eslint-config-next 16)
+npm run typecheck  # tsc --noEmit
+npm test           # vitest run
+```
+
+CI runs, on every push to `main` and every PR:
+
+```bash
+npm ci && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+---
+
+## Project structure
+
+```
+src/
+├─ app/
+│  ├─ page.tsx                  # landing
+│  ├─ pricing/, blog/, login/, dashboard/
+│  ├─ auth/callback/route.ts    # Supabase OAuth / magic-link exchange
+│  ├─ api/health|checkout|chat|webhook/polar/route.ts
+│  ├─ sitemap.ts, robots.ts, layout.tsx, globals.css
+├─ components/                  # hero-showcase (3D scroll), pricing-table, login-form, dashboard-chat, …
+└─ lib/
+   ├─ format.ts (+ format.test.ts)   # formatMoney / formatCredits / percentOf
+   ├─ plans.ts, faq.ts, posts.ts, site.ts, env.ts
+   ├─ supabase/client.ts              # browser client (@supabase/ssr)
+   └─ server/
+      ├─ supabase.ts                  # cookie server client (never import from client)
+      └─ polar.ts (+ polar.test.ts)   # webhook verification + checkout
+```
+
+House rules live in [`AGENTS.md`](./AGENTS.md) — copy them into your own project.
+`src/lib/server/*` is server-only; client components never import it.
+
+---
+
+## Environment variables
+
+| Variable | Required for | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_APP_URL` | SEO, checkout redirect | `http://localhost:3000` in dev |
+| `NEXT_PUBLIC_SUPABASE_URL` | Auth, dashboard | Supabase → Project Settings → API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Auth, dashboard | public anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | P2 server tasks | **secret** — server only |
+| `POLAR_ACCESS_TOKEN` | Checkout | Polar organization access token |
+| `POLAR_WEBHOOK_SECRET` | Webhook verification | `polar_whs_…` from the webhook endpoint |
+| `POLAR_PRODUCT_ID_EARLY` / `_STARTER` / `_PRO` | Checkout | one product per plan |
+| `POLAR_API_BASE` | Optional | defaults to `https://api.polar.sh` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email (P4/P5) | Resend |
+| `BYOK_ENCRYPTION_KEY` | BYOK vault (P4) | `openssl rand -base64 32` |
+| `OPENAI_API_KEY` | `/api/chat` streaming | platform-credits mode |
+| `OPENAI_MODEL` | Optional | defaults to `gpt-4o-mini` |
+
+Never commit `.env*` — only `.env.example` is tracked.
+
+---
+
+## How the 3D hero works
+
+`src/components/hero-showcase.tsx` is a client component with no 3D dependencies.
+A 300svh section holds a 100svh sticky stage, so the page's own scroll drives
+progress `0→1` (no nested scroll container and no scroll trap). A scroll listener
+maps `scrollY` to progress, lerps it in a `requestAnimationFrame` loop (instant
+under `prefers-reduced-motion`), and writes `rotateX / rotateY / scale` onto a CSS
+`preserve-3d` cube made of six styled faces, two orbit rings and a floor glow.
+Progress interpolates across three orientations, and the displayed stage
+(`Scaffold. → Stream. → Ship.`) swaps copy and floating module chips.
+
+Snapping is a small directional settle after scroll idle: moving down, a third of
+a stage commits to the next one; moving up, the symmetric rule applies. The step
+controls and “Next move” button call `scrollTo` on real buttons with
+`aria-pressed`, the three stage texts are exposed in an `sr-only` list for screen
+readers, and an `IntersectionObserver` pauses the orbit animations while the hero
+is out of view.
+
+---
+
+## Roadmap
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| **P1 — Skeleton** | Repo, Next.js 16 + TS + Tailwind, CI, landing, SEO, blog, API contracts, tests | **Done (2026-12-23)** |
+| P2 — Auth + DB | Supabase schema (`profiles`, `subscriptions`, `credits_ledger`, `chats`, `messages`, `api_keys`) + RLS, login → dashboard | Next |
+| P3 — Billing + credits | Polar checkout/webhook → credit grant, token → credit deduction | Planned |
+| P4 — AI + MCP | Streaming chat persistence, BYOK AES-256-GCM vault, MCP tool sample | Planned |
+| P5 — Launch | Vercel deploy, 3D hero polish, docs/, Polar products, promo kit | Planned |
+
+---
+
+## Licence & refunds
+
+One-time licence (EARLY $49 / STARTER $99 / PRO $199). See `SPEC.md` for plan scope.
+Refunds: full refund within 14 days if the repository has not been cloned; once access is
+granted the source is non-refundable digital goods. Statutory EU/UK withdrawal rights still apply.
+Polar.sh acts as Merchant of Record and handles VAT and invoices.

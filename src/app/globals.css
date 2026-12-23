@@ -3,19 +3,312 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0b0b0d;
+  --ink-800: #111114;
+  --ink-700: #17171b;
+  --paper: #f2efe6;
+  --paper-muted: #8e8a80;
+  --flare: #ff5a1f;
+  --line: #2a2a31;
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--line);
+}
+
+html {
+  background: var(--ink);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-inter), Pretendard, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  font-feature-settings: "ss01" on, "cv11" on;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--flare);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--flare);
+  outline-offset: 3px;
+}
+
+/* Paper grain over everything — subtle, pointer-free. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.22em] text-paper-muted;
+  }
+
+  .rule {
+    @apply h-px w-full bg-ink-line;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-flare px-5 py-3 font-mono text-xs font-medium uppercase tracking-[0.16em] text-ink transition-colors hover:bg-flare-soft disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 border border-paper/25 px-5 py-3 font-mono text-xs font-medium uppercase tracking-[0.16em] text-paper transition-colors hover:border-paper hover:bg-paper hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .panel {
+    @apply border border-ink-line bg-ink-800;
+  }
+
+  .num {
+    @apply font-mono text-[11px] tracking-[0.18em] text-flare;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Scroll-driven 3D showcase                                                  */
+/* ------------------------------------------------------------------------- */
+
+#showcase[data-in-view="false"] .orbit {
+  animation-play-state: paused;
+}
+
+.scene-shell {
+  perspective: 1200px;
+  perspective-origin: 50% 45%;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Cube ------------------------------------------------------------------ */
+
+.cube {
+  --cube: clamp(146px, 17vw, 224px);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cube);
+  height: var(--cube);
+  margin-left: calc(var(--cube) / -2);
+  margin-top: calc(var(--cube) / -2);
+  transform-style: preserve-3d;
+}
+
+.cube-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10%;
+  overflow: hidden;
+  border: 1px solid rgba(242, 239, 230, 0.18);
+  background: linear-gradient(145deg, #1d1d22 0%, #121216 55%, #0c0c0f 100%);
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+.cube-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 85% at 15% 0%,
+    rgba(255, 90, 31, 0.16),
+    transparent 58%
+  );
+}
+
+.face-front {
+  transform: translateZ(calc(var(--cube) / 2));
+}
+.face-back {
+  transform: rotateY(180deg) translateZ(calc(var(--cube) / 2));
+}
+.face-right {
+  transform: rotateY(90deg) translateZ(calc(var(--cube) / 2));
+}
+.face-left {
+  transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2));
+}
+.face-top {
+  transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));
+}
+.face-bottom {
+  transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2));
+}
+
+.face-top,
+.face-bottom {
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+/* Orbit rings ------------------------------------------------------------ */
+
+.orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 132%;
+  height: 132%;
+  border-radius: 9999px;
+  border: 1px solid rgba(242, 239, 230, 0.16);
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotateX(74deg) rotateZ(0deg);
+  animation: orbit-spin 52s linear infinite;
+}
+
+.orbit-b {
+  width: 106%;
+  height: 106%;
+  border-style: dashed;
+  border-color: rgba(255, 90, 31, 0.45);
+  transform: translate(-50%, -50%) rotateX(66deg) rotateY(18deg) rotateZ(0deg);
+  animation: orbit-spin-b 36s linear infinite;
+}
+
+@keyframes orbit-spin {
+  from {
+    transform: translate(-50%, -50%) rotateX(74deg) rotateZ(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotateX(74deg) rotateZ(360deg);
+  }
+}
+
+@keyframes orbit-spin-b {
+  from {
+    transform: translate(-50%, -50%) rotateX(66deg) rotateY(18deg) rotateZ(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotateX(66deg) rotateY(18deg) rotateZ(-360deg);
+  }
+}
+
+/* Floating module chips ---------------------------------------------------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.65rem;
+  border: 1px solid rgba(242, 239, 230, 0.24);
+  background: rgba(11, 11, 13, 0.86);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--paper);
+  animation: chip-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.chip::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--flare);
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Scroll hint --------------------------------------------------------------- */
+
+@keyframes scroll-hint {
+  0% {
+    transform: translateX(-110%);
+  }
+  55% {
+    transform: translateX(110%);
+  }
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+/* Stack ticker ------------------------------------------------------------- */
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Entrance ----------------------------------------------------------------- */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Accessibility: honour reduced motion everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .orbit,
+  .marquee-track,
+  .chip,
+  .rise {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
