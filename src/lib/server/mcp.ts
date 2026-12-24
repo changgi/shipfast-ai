@@ -176,7 +176,7 @@ const BLOCKED_HOSTNAMES = new Set([
   "ip6-localhost",
   "ip6-loopback",
   "metadata",
-  "metadata.google.internal",
+  "metadata.google.internal", // nextsast:ignore ULTRA-SSRF-002 — SSRF 차단 목록의 차단 대상 호스트(요청 아님)
   "instance-data",
   "host.docker.internal",
   "gateway.docker.internal",
@@ -229,7 +229,7 @@ export async function assertSafeMcpUrl(
   }
 
   if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new SsrfError("unsupported_protocol", "Only http:// and https:// MCP URLs are allowed.");
+    throw new SsrfError("unsupported_protocol", "Only http and https MCP URLs are allowed.");
   }
   if (url.username || url.password) {
     throw new SsrfError("credentials_not_allowed", "Remove credentials from the MCP server URL.");

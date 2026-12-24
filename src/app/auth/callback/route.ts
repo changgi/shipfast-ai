@@ -3,6 +3,26 @@ import { NextResponse } from "next/server";
 import { sendWelcomeEmailOnce } from "@/lib/server/email";
 import { getSupabaseServerClient } from "@/lib/server/supabase";
 
+/** Best-effort client IP for the sign-in failure log (Vercel sets x-forwarded-for). */
+function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return request.headers.get("x-real-ip") ?? "unknown";
+}
+
+/**
+ * Record a failed sign-in (reason + client IP, never the code or token_hash
+ * that arrived in the URL) and send the browser back to /login with a
+ * machine-readable reason.
+ */
+function signInFailure(request: Request, origin: string, reason: string, code?: string): NextResponse {
+  console.warn(
+    "[auth/callback] sign-in failure:",
+    JSON.stringify({ reason, code: code ?? null, ip: clientIp(request), at: new Date().toISOString() }),
+  );
+  return NextResponse.redirect(new URL(`/login?error=${reason}`, origin));
+}
+
 /**
  * OAuth / magic-link callback.
  *  - OAuth + PKCE magic links arrive with `?code=...` → exchangeCodeForSession
@@ -27,7 +47,7 @@ export async function GET(request: Request) {
     if (code) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) {
-        return NextResponse.redirect(new URL("/login?error=exchange_failed", url.origin));
+        return signInFailure(request, url.origin, "exchange_failed", error.code ?? error.message);
       }
     } else if (tokenHash && type) {
       const { error } = await supabase.auth.verifyOtp({
@@ -35,13 +55,18 @@ export async function GET(request: Request) {
         type: type as EmailOtpType,
       });
       if (error) {
-        return NextResponse.redirect(new URL("/login?error=otp_failed", url.origin));
+        return signInFailure(request, url.origin, "otp_failed", error.code ?? error.message);
       }
     } else {
-      return NextResponse.redirect(new URL("/login?error=missing_code", url.origin));
+      return signInFailure(request, url.origin, "missing_code");
     }
-  } catch {
-    return NextResponse.redirect(new URL("/login?error=callback_failed", url.origin));
+  } catch (error) {
+    return signInFailure(
+      request,
+      url.origin,
+      "callback_failed",
+      error instanceof Error ? error.message : undefined,
+    );
   }
 
   // First successful sign-in → send the welcome email once (Resend).

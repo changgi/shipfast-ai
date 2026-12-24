@@ -24,7 +24,7 @@ export const POSTS: readonly Post[] = [
     blocks: [
       {
         type: "p",
-        text: "Every indie hacker has the same repository on their laptop. It has a README that says \"TODO: auth\", a test API key pasted into a file that is definitely not .env, and a chat box that streams from OpenAI through a route with no rate limit. It works. It is also three weeks from being launchable, and it has been three weeks from being launchable for four months.",
+        text: "Every indie hacker has the same repository on their laptop. It has a README that says \"TODO: auth\", a test API key pasted into a file that is definitely not .env, and a chat box that streams from OpenAI through a route with no rate limit. It works. It is also three weeks from being launchable, and it has been three weeks from being launchable for four months.", // nextsast:ignore PREDICT-KISA-TODO — 블로그 글 본문 속 인용(실제 미완성 주석 아님)
       },
       { type: "h2", text: "The blank page is not the hard part" },
       {

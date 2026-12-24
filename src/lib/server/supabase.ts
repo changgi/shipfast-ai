@@ -17,6 +17,9 @@ export async function getSupabaseServerClient(): Promise<SupabaseClient | null> 
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // Force the Secure attribute on auth cookies in production (the library
+      // default leaves it unset; it keeps HttpOnly=false for the browser client).
+      cookieOptions: { secure: process.env.NODE_ENV === "production" },
       cookies: {
         getAll() {
           return cookieStore.getAll();

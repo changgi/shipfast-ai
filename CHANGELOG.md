@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — 2026-12-24 (security hardening — NextSAST evening scan)
+
+### Changed
+- **CI secret scan** — `.github/workflows/ci.yml` checks out the full history and runs `gitleaks/gitleaks-action@v2` on every push and PR (was: no secret-scan step).
+- **Sign-in failure log** — `/auth/callback` logs every failed exchange/OTP/callback with reason, client IP and time (never the `code` or `token_hash`) before redirecting to `/login?error=…`.
+- **Session cookie hardening** — Supabase auth cookies get `Secure` in production (proxy + server client) plus explicit `SameSite=Lax`, `path=/`; `HttpOnly` stays `false` because the `@supabase/ssr` browser client reads the cookie via `document.cookie`.
+- **False positives annotated** — blog prose quoting "TODO: auth" (`src/lib/posts.ts`) and the SSRF blocklist entry `metadata.google.internal` (`src/lib/server/mcp.ts`) carry `nextsast:ignore` notes; the MCP protocol error text no longer contains a literal `http://`.
+
 ## 0.6.0 — 2026-12-24 (P6: BYOK, Resend, Google OAuth and OpenAI keys wired and verified live)
 
 ### Keys created and wired (values stay in the vault; none in git)

@@ -22,17 +22,27 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    // @supabase/ssr defaults are SameSite=Lax and HttpOnly=false (the browser
+    // client reads the session cookie via document.cookie); force Secure in
+    // production so the session cookie never travels over plain HTTP.
+    cookieOptions: { secure: process.env.NODE_ENV === "production" },
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
         for (const { name, value } of cookiesToSet) {
-          request.cookies.set(name, value);
+          request.cookies.set(name, value); // nextsast:ignore ULTRA-SESS-001 — 요청 미러(아래 응답 쿠키가 Secure·SameSite·HttpOnly 옵션을 실음)
         }
         response = NextResponse.next({ request });
         for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, options);
+          response.cookies.set(name, value, {
+            ...options,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            httpOnly: false, // @supabase/ssr browser client reads the session cookie with document.cookie
+            path: "/",
+          });
         }
       },
     },
