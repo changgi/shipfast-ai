@@ -12,6 +12,7 @@ all wired into one repository, so you start from a working product instead of a 
 - **Docs:** [`docs/README.md`](./docs/README.md) — 9 guides, also served at `/docs` in the app
 - **한국어:** [`README.ko.md`](./README.ko.md) · [`docs/ko/`](./docs/ko/README.md) — 한국어 요약 6편
 - **Spec / roadmap:** [`SPEC.md`](./SPEC.md) · **Agent rules:** [`AGENTS.md`](./AGENTS.md)
+- **Principles:** [`docs/PRODUCT.md`](./docs/PRODUCT.md) · [`DESIGN.md`](./DESIGN.md) · [`docs/SECURITY.md`](./docs/SECURITY.md) · **verify:** [`.claude/skills/verify/SKILL.md`](./.claude/skills/verify/SKILL.md)
 
 ---
 

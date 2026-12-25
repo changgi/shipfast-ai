@@ -35,6 +35,17 @@ function headingIdsIn(markdown: string): Set<string> {
   return ids;
 }
 
+// Index pages and governance docs (agentic-repo-standard) live in docs/ but are
+// not buyer guides, so they are not served at /docs and are not registered in
+// src/lib/docs.ts.
+const NON_GUIDE_DOCS = new Set([
+  "docs/README.md",
+  "docs/ko/README.md",
+  "docs/PRODUCT.md",
+  "docs/SECURITY.md",
+  "docs/WEEKLY_MAINTENANCE.md",
+]);
+
 describe("docs registry", () => {
   it("covers every Markdown file in docs/ and docs/ko/", () => {
     const files = walkMarkdown(path.join(ROOT, "docs")).map((file) =>
@@ -42,7 +53,7 @@ describe("docs registry", () => {
     );
     const registered = new Set(ALL_DOCS.map((doc) => doc.file));
     for (const file of files) {
-      if (file === "docs/README.md" || file === "docs/ko/README.md") continue;
+      if (NON_GUIDE_DOCS.has(file)) continue;
       expect(registered.has(file), `${file} is not registered in src/lib/docs.ts`).toBe(true);
     }
     expect(files).toContain("docs/README.md");

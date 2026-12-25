@@ -24,6 +24,20 @@ says so in plain words.
 (시작 · Supabase · Polar · 크레딧 · BYOK · MCP 6편). 저장소 루트의
 [`README.ko.md`](../README.ko.md) 는 한국어 독자를 위한 안내서입니다.
 
+## Standard docs (governance — not served at /docs)
+
+These follow the `agentic-repo-standard` and are read by contributors and agents, not by
+buyers, so they are not part of the `/docs` routes:
+
+| Doc | What it covers |
+| --- | --- |
+| [PRODUCT.md](./PRODUCT.md) | Problem, users, non-goals and success metrics |
+| [SECURITY.md](./SECURITY.md) | Assets, actors, trust boundaries, STRIDE threats, secrets and reporting |
+| [WEEKLY_MAINTENANCE.md](./WEEKLY_MAINTENANCE.md) | Weekly maintenance checklist an agent can run |
+| [DESIGN.md](../DESIGN.md) | Colour, type, spacing, components and accessibility rules |
+| [verify skill](../.claude/skills/verify/SKILL.md) | How to actually run the verify recipe before calling a change done |
+| [verify.recipe.json](../.claude/skills/verify/verify.recipe.json) | Build → launch → checks → budgets recipe |
+
 ## How these docs relate to the code
 
 - Environment variable names match [`.env.example`](../.env.example).

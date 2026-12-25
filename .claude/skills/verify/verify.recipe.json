@@ -1,0 +1,99 @@
+{
+  "schema": "verify-recipe.v1",
+  "project": "shipfast-ai",
+  "stack": "nextjs",
+  "build": [
+    "npm ci",
+    "npm run build"
+  ],
+  "launch": {
+    "command": "npm run start",
+    "port": 3000,
+    "health_url": "http://127.0.0.1:3000/api/health",
+    "ready_timeout_s": 60
+  },
+  "checks": [
+    {
+      "name": "home-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:3000/",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200"
+      }
+    },
+    {
+      "name": "health-ok",
+      "command": "curl -s http://127.0.0.1:3000/api/health",
+      "expect": {
+        "exit_code": 0,
+        "contains": "\"status\":\"ok\""
+      }
+    },
+    {
+      "name": "pricing-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:3000/pricing",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200"
+      }
+    },
+    {
+      "name": "docs-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:3000/docs",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200"
+      }
+    },
+    {
+      "name": "docs-ko-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:3000/docs/ko",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200"
+      }
+    },
+    {
+      "name": "login-200",
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:3000/login",
+      "expect": {
+        "exit_code": 0,
+        "contains": "200"
+      }
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "expect": {
+        "exit_code": 0
+      }
+    },
+    {
+      "name": "typecheck",
+      "command": "npm run typecheck",
+      "expect": {
+        "exit_code": 0
+      }
+    },
+    {
+      "name": "vitest",
+      "command": "npm test",
+      "expect": {
+        "exit_code": 0
+      }
+    },
+    {
+      "name": "doc-links",
+      "command": "npm run check:links",
+      "expect": {
+        "exit_code": 0
+      }
+    }
+  ],
+  "budgets": {
+    "ready_ms": 5000,
+    "ci_p90_minutes": 5
+  },
+  "timeout_s": 900,
+  "skip_policy": "fail"
+}
