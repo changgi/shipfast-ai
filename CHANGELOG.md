@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.2 — 2026-12-26 (custom domain: shipfast.archives.ai.kr)
+
+### Domain
+- **Cloudflare DNS** (`archives.ai.kr` zone): added `CNAME shipfast → 44a56a17197a259b.vercel-dns-016.com`, proxy **DNS only** (grey cloud). Zone record count 48 → 49.
+- **Vercel** project `shipfast-ai` (team `changgi's projects`): added `shipfast.archives.ai.kr`; the domain shows **Valid Configuration**, SSL issued by Let's Encrypt (CN `shipfast.archives.ai.kr`, valid until 2027-03-26). The original `https://shipfast-ai-nine.vercel.app` stays assigned and returns 200.
+- **Vercel env**: `NEXT_PUBLIC_APP_URL` changed from `https://shipfast-ai-nine.vercel.app` to `https://shipfast.archives.ai.kr` and production redeployed — `sitemap.xml`, `canonical` and `og:url` now use the new domain.
+- **Supabase Auth URL Configuration** (project `oxmahiukcsptjjrufuaz`): Site URL → `https://shipfast.archives.ai.kr`; redirect URLs added `https://shipfast.archives.ai.kr/**` and `https://shipfast.archives.ai.kr/auth/callback` (old `vercel.app` callback and `localhost` kept).
+- **Google OAuth client** (GCP `ai100-512712`, client `ShipFast AI`): authorized JavaScript origin added `https://shipfast.archives.ai.kr` (redirect URI stays `https://oxmahiukcsptjjrufuaz.supabase.co/auth/v1/callback`).
+- **Polar**: webhook endpoint stays `https://shipfast-ai-nine.vercel.app/api/webhook/polar` (that host still serves the same deployment, no change needed); checkout `success_url` is built from `NEXT_PUBLIC_APP_URL`, so new checkouts return to `https://shipfast.archives.ai.kr/dashboard?checkout=success`.
+
+### Verified live on https://shipfast.archives.ai.kr (2026-12-26 21:10–21:13 KST)
+- `/` 200, `/api/health` 200 (`{"status":"ok","service":"shipfast-ai","version":"0.1.0"}`), certificate CN `shipfast.archives.ai.kr`.
+- Magic link from `/login` → Supabase verify → `/auth/callback` → `/dashboard` "Welcome back, warpies@gmail.com" (9 credits, live ledger, no preview mode); session survives reload (auth cookie over HTTPS; `Secure` forced in production by `src/proxy.ts` / `src/lib/server/supabase.ts`).
+- Google OAuth from `/login` on the new domain → `/dashboard`; `auth.users.last_sign_in_at` = 2026-12-26T12:13:11Z.
+
+### Changed
+- `src/lib/site.ts` fallback and docs (`README.md`, `README.ko.md`, `SPEC.md`, `docs/faq.md`, `docs/deploy.md`) now name `https://shipfast.archives.ai.kr`.
+
 ## 0.6.1 — 2026-12-24 (security hardening — NextSAST evening scan)
 
 ### Changed

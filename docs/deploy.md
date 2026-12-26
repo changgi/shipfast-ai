@@ -70,7 +70,7 @@ you are recording.)
 ## 3. Point the services at the production URL
 
 After the first deploy you get a URL such as `https://shipfast-ai.vercel.app` (the
-`NEXT_PUBLIC_APP_URL` for the live demo is `https://shipfast-ai-nine.vercel.app`).
+`NEXT_PUBLIC_APP_URL` for the live demo is `https://shipfast.archives.ai.kr`).
 
 1. **Vercel:** set `NEXT_PUBLIC_APP_URL` to the final URL and redeploy.
 2. **Supabase → Authentication → URL Configuration:**
@@ -93,7 +93,7 @@ After the first deploy you get a URL such as `https://shipfast-ai.vercel.app` (t
 
 Canonical URLs for metadata, `sitemap.xml` and `robots.txt` are built from
 `NEXT_PUBLIC_APP_URL` (`src/lib/site.ts` falls back to
-`https://shipfast-ai-nine.vercel.app`).
+`https://shipfast.archives.ai.kr`).
 
 ## 5. After deploy — a quick smoke test
 

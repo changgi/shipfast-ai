@@ -43,7 +43,7 @@ Notes:
 
 ## "How finished is it?"
 
-The repository is at **v0.6 (P6, 2026-12-24) and live at https://shipfast-ai-nine.vercel.app**. What that means in practice:
+The repository is at **v0.6 (P6, 2026-12-24) and live at https://shipfast.archives.ai.kr** (the original `https://shipfast-ai-nine.vercel.app` still serves the same deployment). What that means in practice:
 
 - **Verified live on the deployed demo (2026-12-24):** Supabase migrations `0001`–`0003`
   applied with RLS, trigger and RPCs checked; magic-link and Google OAuth sign-in →

@@ -126,6 +126,7 @@ npm run dev          # → http://localhost:3000
 | P3 | BYOK API·MCP·`spend_credits` RPC·월 한도·Resend·`src/proxy.ts` | 완료 |
 | P4 | 문서(`docs/`·`README.ko.md`·`/docs` 라우트)·판매·홍보 문안 초안 | 완료 |
 | P5 | Supabase `oxmahiukcsptjjrufuaz` + 마이그레이션 적용, Vercel env, 라이브 매직 링크 로그인, Polar 웹훅·체크아웃 연결(https://shipfast-ai-nine.vercel.app) | 완료(2026-12-24) — 실결제·홍보 게시·대화 기록 UI는 남음 |
+| P7 | 커스텀 도메인 `https://shipfast.archives.ai.kr` — Cloudflare CNAME(DNS only) → Vercel, SSL 발급, `NEXT_PUBLIC_APP_URL`·Supabase Auth URL·GCP OAuth origin 반영, 새 도메인에서 매직 링크·Google 로그인 실측 | 완료(2026-12-26) |
 | P6 | 키 연결 — `BYOK_ENCRYPTION_KEY`·Resend·Google OAuth·OpenAI 키 생성 → Vercel env·Supabase provider, 라이브 검증(Google 로그인·환영 메일·BYOK 저장·채팅 1회 차감) | 완료(2026-12-24) |
 
 ## 저장소 구조 (요약)

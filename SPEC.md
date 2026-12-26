@@ -50,7 +50,7 @@
 
 ## 6. 데모·문서
 
-- 데모: `https://shipfast-ai-nine.vercel.app` (Vercel, 무료 티어) — 2026-12-24 라이브(P5). 로그인: Supabase Auth 매직 링크·Google OAuth 동작
+- 데모: `https://shipfast.archives.ai.kr` (Vercel + Cloudflare CNAME, 2026-12-26 커스텀 도메인 연결; `https://shipfast-ai-nine.vercel.app`도 같은 배포를 계속 서빙) — 2026-12-24 라이브(P5). 로그인: Supabase Auth 매직 링크·Google OAuth 동작
 - 판매 페이지: 데모 랜딩과 동일
 - 문서: README(5분 셋업) + `docs/` 9편(Getting started, Supabase, Polar, Credits, BYOK, MCP, Email, Deploy, FAQ) + `docs/ko/` 한국어 요약 6편 + `README.ko.md` + 웹 `/docs`·`/docs/ko` 정적 라우트 (P4 완료)
 - 캡처·매뉴얼·책: 창기님 관례대로 과정 캡처 → 매뉴얼 → 『쉽패스트』 책으로 남긴다.
